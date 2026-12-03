@@ -1,0 +1,104 @@
+name: veloa
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-veloa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-veloa_prod_secret_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-veloa}
+    volumes:
+      - veloa_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-veloa} -d ${POSTGRES_DB:-veloa}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - veloa_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    build:
+      context: ../apps/backend
+    restart: unless-stopped
+    env_file:
+      - ../apps/backend/.env
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DEBUG: "false"
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-veloa}:${POSTGRES_PASSWORD:-veloa_prod_secret_change_me}@postgres:5432/${POSTGRES_DB:-veloa}
+      REDIS_URL: redis://redis:6379/0
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://193.242.208.208:8090}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  audio-gateway:
+    build:
+      context: ..
+      dockerfile: apps/audio-gateway/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ../apps/backend/.env
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-veloa}:${POSTGRES_PASSWORD:-veloa_prod_secret_change_me}@postgres:5432/${POSTGRES_DB:-veloa}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ../apps/web
+      args:
+        # Relative /api/v1 routes cleanly through veloa's own Nginx on ANY port or domain
+        NEXT_PUBLIC_API_BASE_URL: /api/v1
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+  # Optional: start with `--profile bot` once TELEGRAM_BOT_TOKEN is configured
+  bot:
+    profiles: ["bot"]
+    build:
+      context: ../apps/bot
+    restart: unless-stopped
+    env_file:
+      - ../apps/bot/.env
+    environment:
+      VELOA_API_BASE_URL: http://backend:8000/api/v1
+    depends_on:
+      - backend
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      # Exposes ONLY ONE isolated free host port — never touches host 80/443/5432/6379/3000/8000
+      - "${VELOA_PORT:-8090}:80"
+    volumes:
+      - ./nginx/veloa.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - web
+      - backend
+      - audio-gateway
+
+volumes:
+  veloa_pgdata:
+  veloa_redisdata:
