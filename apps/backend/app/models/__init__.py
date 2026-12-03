@@ -1,0 +1,33 @@
+from app.models.entities import (
+    ChatInteraction,
+    Lesson,
+    LessonSummary,
+    MarketBenchmark,
+    ModuleEntitlement,
+    PaymentTransaction,
+    ProfileDraft,
+    Student,
+    StudentMemory,
+    Subscription,
+    TutorProfile,
+    UsageLedger,
+    User,
+    UserChannel,
+)
+
+__all__ = [
+    "User",
+    "UserChannel",
+    "TutorProfile",
+    "MarketBenchmark",
+    "ProfileDraft",
+    "Subscription",
+    "ModuleEntitlement",
+    "PaymentTransaction",
+    "UsageLedger",
+    "Student",
+    "ChatInteraction",
+    "Lesson",
+    "LessonSummary",
+    "StudentMemory",
+]

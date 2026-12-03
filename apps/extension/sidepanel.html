@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Veloa Copilot</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">V</span>
+      <div>
+        <div class="title">Veloa Copilot</div>
+        <div class="sub" id="agentLabel">Preply • دستیار ایمن</div>
+      </div>
+    </div>
+    <span class="readonly-pill">فقط خواندنی</span>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="chat">چت امن</button>
+    <button class="tab" data-tab="live">کلاس زنده</button>
+    <button class="tab" data-tab="profile">پروفایل</button>
+    <button class="tab" data-tab="settings">حساب</button>
+  </nav>
+
+  <!-- TAB 1: SAFE CHAT DRAFTER -->
+  <main class="panel active" id="tab-chat">
+    <div class="guard-banner">
+      ✔ بدون ارسال خودکار و بدون ربات — تمام پاسخ‌ها از سپر قوانین Preply عبور می‌کنند.
+    </div>
+
+    <div class="row-between">
+      <label class="label">پیام شاگرد:</label>
+      <button id="btnReadPage" class="btn-outline" type="button">خواندن متن از صفحه</button>
+    </div>
+
+    <textarea
+      id="studentMessage"
+      dir="auto"
+      rows="4"
+      placeholder="متن پیام شاگرد را در صفحه انتخاب کرده و دکمه بالا را بزنید، یا اینجا پیست کنید..."
+    ></textarea>
+
+    <button id="btnGenerateReplies" class="btn-primary" type="button">
+      تولید ۳ پاسخ ایمن (ماژول ۲)
+    </button>
+
+    <div id="chatError" class="alert-error hidden"></div>
+    <div id="chatWarnings" class="alert-warn hidden"></div>
+    <div id="repliesContainer" class="replies-list"></div>
+  </main>
+
+  <!-- TAB 2: MODULE 4 LIVE LESSON COPILOT (DARK GLASS ANTI-GLARE MODE) -->
+  <main class="panel panel-dark" id="tab-live">
+    <div class="live-header-row">
+      <span class="live-pill" id="liveStatusPill">● آماده شنیدن (بدون ذخیره صدا)</span>
+      <span class="live-timer" id="liveTimer">00:00</span>
+    </div>
+
+    <div class="live-controls-grid">
+      <select id="liveEngine" class="dark-input">
+        <option value="browser_web_speech">حالت رایگان (موتور مرورگر — هزینه صفر)</option>
+        <option value="whisper_1">حالت Pro (Whisper-1 دوکاناله + VAD)</option>
+      </select>
+      <select id="liveLessonType" class="dark-input">
+        <option value="trial">جلسه آزمایشی (Trial)</option>
+        <option value="regular">کلاس عادی</option>
+      </select>
+    </div>
+
+    <div class="live-btn-row">
+      <button id="btnToggleLive" class="btn-rose" type="button">شروع شنیدن زنده</button>
+      <button id="btnRescue" class="btn-dark-outline" type="button">نجات مکالمه</button>
+      <button id="btnFinalizeLive" class="btn-emerald" type="button">پایان و خلاصه</button>
+    </div>
+
+    <div id="liveError" class="alert-error hidden"></div>
+    <div id="liveTranscriptBar" class="live-transcript hidden"></div>
+    <div id="liveCardsContainer" class="whisper-list"></div>
+    <div id="liveSummaryBox" class="summary-dark hidden"></div>
+  </main>
+
+  <!-- TAB 3: PROFILE ASSIST -->
+  <main class="panel" id="tab-profile">
+    <p class="hint">
+      متن‌های تاییدشده ماژول ۱ را اینجا ببینید و با ۱ کلیک در فرم ثبت‌نام Preply کپی کنید.
+    </p>
+    <button id="btnLoadProfile" class="btn-primary" type="button">دریافت آخرین پروفایل ساخته‌شده</button>
+    <div id="profileError" class="alert-error hidden"></div>
+    <div id="profileContainer" class="replies-list"></div>
+  </main>
+
+  <!-- TAB 4: SETTINGS / TOKEN -->
+  <main class="panel" id="tab-settings">
+    <label class="label">آدرس سرور API ولوا:</label>
+    <input id="apiBaseUrl" type="text" dir="ltr" placeholder="http://localhost:8000/api/v1" />
+
+    <label class="label" style="margin-top:10px;">توکن حساب کاربری (JWT Token):</label>
+    <textarea id="jwtToken" dir="ltr" rows="3" placeholder="توکن دریافتی از وب‌اپ Veloa را اینجا وارد کنید..."></textarea>
+
+    <button id="btnSaveSettings" class="btn-primary" type="button" style="margin-top:10px;">
+      ذخیره تنظیمات
+    </button>
+    <div id="settingsSaved" class="guard-banner hidden" style="margin-top:10px;">
+      ✔ تنظیمات با موفقیت ذخیره شد.
+    </div>
+  </main>
+
+  <footer class="footer">
+    ارسال خودکار غیرفعال • فایل صوتی هرگز ذخیره نمی‌شود
+  </footer>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/fonts/Vazirmatn-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/fonts/Vazirmatn-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/fonts/Vazirmatn-ExtraBold.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --bg-canvas: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F1F5F9;
+  --border-default: #E2E8F0;
+  --border-strong: #CBD5E1;
+
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+
+  --brand-primary: #4F46E5;
+  --brand-primary-hover: #4338CA;
+  --brand-primary-dark: #312E81;
+  --brand-primary-soft: #EEF2FF;
+
+  --mod1-accent: #4F46E5;
+  --mod1-soft: #EEF2FF;
+  --mod1-border: #C7D2FE;
+
+  --mod2-accent: #059669;
+  --mod2-soft: #ECFDF5;
+  --mod2-border: #A7F3D0;
+
+  --mod3-accent: #D97706;
+  --mod3-soft: #FFFBEB;
+  --mod3-border: #FDE68A;
+
+  --mod4-accent: #E11D48;
+  --mod4-soft: #FFF1F2;
+  --mod4-border: #FECDD3;
+
+  --live-bg: rgba(15, 23, 42, 0.94);
+  --live-card: rgba(30, 41, 59, 0.88);
+  --live-border: rgba(148, 163, 184, 0.22);
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "Vazirmatn", Tahoma, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.target-lang-block {
+  direction: ltr;
+  text-align: left;
+  font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+}

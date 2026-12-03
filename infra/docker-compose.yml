@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: veloa_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: veloa
+      POSTGRES_PASSWORD: veloa_dev_password
+      POSTGRES_DB: veloa
+    ports:
+      - "5432:5432"
+    volumes:
+      - veloa_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U veloa -d veloa"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: veloa_redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - veloa_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  veloa_pgdata:
+  veloa_redisdata:

@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Veloa Copilot",
+  "version": "0.2.0",
+  "description": "Independent AI assistant sidebar & Live Lesson Copilot for online tutors (passive read-only, zero audio storage). Not affiliated with Preply.",
+  "permissions": ["sidePanel", "storage", "activeTab", "tabCapture"],
+  "host_permissions": [
+    "https://preply.com/*",
+    "https://*.preply.com/*",
+    "http://localhost:8000/*",
+    "http://localhost:8001/*"
+  ],
+  "action": {
+    "default_title": "باز کردن سایدبار Veloa Copilot"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://preply.com/*", "https://*.preply.com/*"],
+      "js": ["content_preply.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
