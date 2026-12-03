@@ -24,7 +24,7 @@ export function AgentMarquee() {
   const doubled = [...MARQUEE_ITEMS, ...MARQUEE_ITEMS];
 
   return (
-    <div className="relative overflow-hidden py-6">
+    <div dir="ltr" className="relative overflow-hidden py-6">
       {/* Edge fade masks */}
       <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-[#08060c] to-transparent" />
       <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-[#08060c] to-transparent" />

@@ -146,11 +146,11 @@ export default function VeloaHubPage() {
 
             <div className="mt-5 grid grid-cols-2 gap-3">
               <div className="rounded-2xl border border-purple-300/15 bg-[#0b0813]/85 p-3.5 text-center">
-                <div className="tabular-nums text-2xl font-extrabold text-[#e2b6ff]">۴۲ ➔ ۹۰</div>
+                <div dir="ltr" className="tabular-nums text-2xl font-extrabold text-[#e2b6ff]">42 → 90</div>
                 <div className="mt-1 text-[11px] text-[#aea4b4]">ارتقای نمره پروفایل</div>
               </div>
               <div className="rounded-2xl border border-emerald-400/20 bg-[#0b0813]/85 p-3.5 text-center">
-                <div className="tabular-nums text-2xl font-extrabold text-emerald-300">$10 ➔ $24</div>
+                <div dir="ltr" className="tabular-nums text-2xl font-extrabold text-emerald-300">$10 → $24</div>
                 <div className="mt-1 text-[11px] text-[#aea4b4]">نردبان قیمت ۳ مرحله‌ای</div>
               </div>
             </div>
