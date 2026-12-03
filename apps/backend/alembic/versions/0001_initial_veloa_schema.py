@@ -18,8 +18,14 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     bind = op.get_bind()
     is_pg = bind.dialect.name == "postgresql"
+    has_pgvector = False
     if is_pg:
-        op.execute("CREATE EXTENSION IF NOT EXISTS vector")
+        row = bind.execute(
+            sa.text("SELECT 1 FROM pg_available_extensions WHERE name = 'vector'")
+        ).fetchone()
+        if row is not None:
+            op.execute("CREATE EXTENSION IF NOT EXISTS vector")
+            has_pgvector = True
 
     op.create_table(
         "users",
@@ -230,7 +236,7 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
     )
     op.create_index("ix_student_memories_user_student", "student_memories", ["user_id", "student_id"])
-    if is_pg:
+    if is_pg and has_pgvector:
         op.execute("ALTER TABLE student_memories ADD COLUMN embedding vector(1024)")
         op.execute(
             "CREATE INDEX idx_student_memories_hnsw ON student_memories "
