@@ -22,49 +22,36 @@
   font-display: swap;
 }
 
+@property --veloa-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
 :root {
-  --bg-canvas: #F8FAFC;
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #F1F5F9;
-  --border-default: #E2E8F0;
-  --border-strong: #CBD5E1;
+  --bg-obsidian: #08060c;
+  --bg-obsidian-deep: #090511;
+  --surface-card: #15101d;
+  --surface-card-2: #171026;
+  --surface-elevated: #221636;
+  --border-subtle: rgba(215, 184, 255, 0.14);
+  --border-glow: rgba(168, 92, 233, 0.45);
 
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --text-muted: #64748B;
-
-  --brand-primary: #4F46E5;
-  --brand-primary-hover: #4338CA;
-  --brand-primary-dark: #312E81;
-  --brand-primary-soft: #EEF2FF;
-
-  --mod1-accent: #4F46E5;
-  --mod1-soft: #EEF2FF;
-  --mod1-border: #C7D2FE;
-
-  --mod2-accent: #059669;
-  --mod2-soft: #ECFDF5;
-  --mod2-border: #A7F3D0;
-
-  --mod3-accent: #D97706;
-  --mod3-soft: #FFFBEB;
-  --mod3-border: #FDE68A;
-
-  --mod4-accent: #E11D48;
-  --mod4-soft: #FFF1F2;
-  --mod4-border: #FECDD3;
-
-  --live-bg: rgba(15, 23, 42, 0.94);
-  --live-card: rgba(30, 41, 59, 0.88);
-  --live-border: rgba(148, 163, 184, 0.22);
+  --text-primary: #f9f7fa;
+  --text-secondary: #d2cbd8;
+  --text-muted: #9e93a8;
+  --accent-lavender: #d7b8ff;
+  --accent-violet: #9c5ce9;
+  --accent-purple: #743d94;
 }
 
 html,
 body {
-  background-color: var(--bg-canvas);
-  color: var(--text-primary);
+  background-color: #08060c;
+  color: #f9f7fa;
   font-family: "Vazirmatn", Tahoma, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
 .tabular-nums {
@@ -75,4 +62,133 @@ body {
   direction: ltr;
   text-align: left;
   font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+
+/* 72px Luminous Hero Grid fading vertically (BesazAI + 21st.dev style) */
+.veloa-hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(226, 182, 255, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(226, 182, 255, 0.065) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 15%, rgba(0, 0, 0, 0) 88%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 15%, rgba(0, 0, 0, 0) 88%);
+}
+
+/* Frosted Dark Glass Surface */
+.veloa-glass {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(211, 153, 255, 0.05) 45%, transparent 78%),
+    rgba(23, 16, 38, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(215, 184, 255, 0.14);
+}
+
+/* Obsidian Card Gradient */
+.veloa-card {
+  background: linear-gradient(153deg, rgba(21, 16, 29, 0.92) 15%, rgba(38, 23, 62, 0.78) 98%);
+  border: 1px solid rgba(215, 184, 255, 0.13);
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 220ms ease, box-shadow 220ms ease;
+}
+.veloa-card:hover {
+  border-color: rgba(168, 92, 233, 0.48);
+  box-shadow: 0 12px 38px rgba(116, 61, 148, 0.22);
+  transform: translateY(-2px);
+}
+
+/* Animated Conic Gradient Glowing Border (21st.dev Border Beam) */
+@keyframes veloa-spin-angle {
+  to {
+    --veloa-angle: 360deg;
+  }
+}
+
+.veloa-beam-border {
+  position: relative;
+  isolation: isolate;
+}
+.veloa-beam-border::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--veloa-angle),
+    transparent 0deg,
+    rgba(156, 92, 233, 0.25) 60deg,
+    #e2b6ff 115deg,
+    #9c5ce9 165deg,
+    transparent 235deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 1;
+  animation: veloa-spin-angle 6.5s linear infinite;
+}
+
+/* Primary Glowing Violet Button */
+.veloa-btn-glow {
+  background: linear-gradient(90deg, #7c3aed 0%, #a855f7 55%, #c084fc 100%);
+  box-shadow: 0 6px 24px rgba(156, 92, 233, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 160ms ease, box-shadow 200ms ease, filter 200ms ease;
+}
+.veloa-btn-glow:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 8px 32px rgba(168, 85, 247, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transform: translateY(-1px);
+}
+
+/* Gradient Headline Text */
+.veloa-gradient-text {
+  background: linear-gradient(173deg, #f0c4ff 12%, #ffffff 78%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Infinite Horizontal Marquee (LTR track for smooth animation) */
+@keyframes veloa-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+.veloa-marquee-track {
+  display: flex;
+  width: max-content;
+  direction: ltr;
+  animation: veloa-marquee 42s linear infinite;
+}
+.veloa-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* Soft Fading Horizontal Divider */
+.veloa-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(215, 184, 255, 0.24), transparent);
+}
+
+/* Dark inputs styling */
+.veloa-input {
+  background: rgba(15, 11, 24, 0.85);
+  border: 1px solid rgba(215, 184, 255, 0.16);
+  color: #f9f7fa;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.veloa-input::placeholder {
+  color: #7c708a;
+}
+.veloa-input:focus {
+  outline: none;
+  border-color: #a855f7;
+  box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.22);
 }

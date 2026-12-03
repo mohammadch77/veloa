@@ -2,21 +2,25 @@ import Link from "next/link";
 import {
   ArrowLeft,
   CheckCircle2,
+  Chrome,
   MessageSquare,
   Mic,
   ShieldCheck,
+  Smartphone,
+  Sparkles,
   Star,
   UserCheck,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import { HeroComposer } from "@/components/HeroComposer";
 
 const MODULES = [
   {
     num: "ماژول ۱",
     title: "تحلیل بازار، ریجن و ساخت پروفایل حرفه‌ای",
-    accent: "border-indigo-200 bg-indigo-50/40",
-    badge: "bg-indigo-600 text-white",
+    glow: "border-purple-400/30 text-[#d7b8ff] bg-purple-500/15",
     billing: "پکیج یک‌باره راه‌اندازی",
+    devices: "موبایل + دسکتاپ + افزونه کروم",
     icon: UserCheck,
     items: [
       "تحلیل رقبای هم‌سطح بر اساس زبان هدف، ریجن و زبان واسط (Also Speaks)",
@@ -28,13 +32,13 @@ const MODULES = [
   {
     num: "ماژول ۲",
     title: "جذب شاگرد، پاسخ‌گویی سریع و سپر قوانین چت",
-    accent: "border-emerald-200 bg-emerald-50/40",
-    badge: "bg-emerald-600 text-white",
+    glow: "border-emerald-400/30 text-emerald-300 bg-emerald-500/15",
     billing: "اشتراک ماهانه",
+    devices: "بات تلگرام موبایل + سایدبار کروم",
     icon: MessageSquare,
     items: [
       "آلارم لحظه‌ای پیام جدید روی تلگرام (دائمی رایگان)",
-      "پیشنهاد ۲ تا ۳ پاسخ آماده کنار صفحه چت در اکستنشن کروم و موبایل",
+      "پیشنهاد ۳ پاسخ آماده کنار صفحه چت در اکستنشن کروم و موبایل",
       "سپر قطعی حذف ایمیل، تلفن، لینک و عبارات حساس قوانین Preply",
       "فیلتر شاگرد غیرجدی پیش از Trial + ایده‌های هفتگی جذب ترافیک بیرونی",
     ],
@@ -42,9 +46,9 @@ const MODULES = [
   {
     num: "ماژول ۳",
     title: "تبدیل جلسه Trial به اشتراک و مسیر Super Tutor",
-    accent: "border-amber-200 bg-amber-50/40",
-    badge: "bg-amber-600 text-white",
+    glow: "border-amber-400/30 text-amber-300 bg-amber-500/15",
     billing: "اشتراک ماهانه",
+    devices: "وب‌اپ موبایل و دسکتاپ + بات تلگرام",
     icon: Star,
     items: [
       "سناریوی اختصاصی ۲۵ یا ۵۰ دقیقه‌ای برای هر جلسه آزمایشی",
@@ -56,9 +60,9 @@ const MODULES = [
   {
     num: "ماژول ۴",
     title: "دستیار هوشمند زنده وسط کلاس آنلاین",
-    accent: "border-rose-200 bg-rose-50/40",
-    badge: "bg-rose-600 text-white",
+    glow: "border-rose-400/30 text-rose-300 bg-rose-500/15",
     billing: "بسته ساعتی ماهانه",
+    devices: "افزونه کروم روی دسکتاپ + هدفون",
     icon: Mic,
     items: [
       "پنجره شناور تاریک ضدبازتاب وب‌کم بدون ورود هیچ رباتی به کلاس",
@@ -71,109 +75,109 @@ const MODULES = [
 
 export default function PreplyLandingPage() {
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-[#08060c] text-[#f9f7fa]">
       <Navbar />
 
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        {/* Hero */}
-        <section className="rounded-3xl bg-gradient-to-bl from-[#1E1B4B] via-[#3730A3] to-[#4F46E5] p-7 text-white shadow-xl sm:p-12">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-            <span className="rounded-full bg-white/15 px-3 py-1 text-amber-200">
+      {/* Hero with Grid + Interactive Composer */}
+      <section className="relative overflow-hidden pb-14 pt-12 sm:pt-16">
+        <div className="veloa-hero-grid pointer-events-none absolute inset-0" />
+        <div
+          className="pointer-events-none absolute top-0 left-1/2 h-[420px] w-[700px] -translate-x-1/2 rounded-full opacity-40 blur-[120px]"
+          style={{ background: "radial-gradient(circle, #9c5ce9 0%, transparent 72%)" }}
+        />
+
+        <div className="relative z-10 mx-auto max-w-5xl px-4 text-center sm:px-6">
+          <div className="inline-flex flex-wrap items-center justify-center gap-2">
+            <span className="veloa-glass rounded-full px-3.5 py-1 text-xs font-bold text-[#d7b8ff]">
               Veloa for Preply
             </span>
-            <span className="rounded-full bg-emerald-400/20 px-3 py-1 text-emerald-200">
-              مناسب مدرسان صفرکیلومتر در تمام زبان‌ها
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/12 px-3.5 py-1 text-xs font-bold text-emerald-300">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              بدون ربات خودکار • ۱۰۰٪ ایمن
             </span>
           </div>
-          <h1 className="mt-4 max-w-3xl text-2xl font-extrabold leading-tight sm:text-4xl">
-            از پروفایل بدون ریویو تا کلاس زنده و نشان Super Tutor — با دستیار هوشمند و ایمن
+
+          <h1 className="veloa-gradient-text mt-5 text-3xl font-extrabold leading-tight sm:text-5xl">
+            از پروفایل بدون ریویو تا کلاس زنده و Super Tutor
           </h1>
-          <p className="mt-4 max-w-2xl text-sm leading-7 text-indigo-100 sm:text-base">
-            رایگان شروع کنید: در ۶۰ ثانیه نمره پروفایل، قیمت ورود پیشنهادی، عنوان حرفه‌ای و
-            پاراگراف اول معرفی خود را بگیرید؛ و از آلارم دائمی تلگرام + پاسخ‌ساز ایمن چت استفاده
-            کنید.
-          </p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <Link
-              href="/app/preply/onboarding"
-              className="inline-flex h-12 items-center gap-2 rounded-xl bg-white px-6 text-sm font-extrabold text-indigo-950 shadow-md transition hover:bg-indigo-50"
-            >
-              شروع تست رایگان و نمره پروفایل
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-            <div className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-bold text-indigo-100">
-              <ShieldCheck className="h-4 w-4 text-emerald-300" />
-              بدون ربات خودکار • ۱۰۰٪ منطبق با قوانین Preply
-            </div>
-          </div>
-        </section>
-
-        {/* 4 Modules Grid */}
-        <section className="mt-10">
-          <h2 className="text-xl font-extrabold text-slate-900">۴ ماژول قابل فعال‌سازی در ولوا</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            ماژول‌ها دقیقاً مطابق نیاز شما به‌صورت یک‌باره، ماهانه یا بسته ساعتی فعال می‌شوند
+          <p className="mx-auto mt-3.5 max-w-2xl text-sm leading-7 text-[#d2cbd8] sm:text-base">
+            مخصوص مدرسان هر زبان در هر ریجن جغرافیایی؛ رایگان شروع کنید و نمره پروفایل + قیمت ورود
+            خود را همین الان بگیرید.
           </p>
 
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
-            {MODULES.map((m) => {
-              const Icon = m.icon;
-              return (
-                <div
-                  key={m.num}
-                  className={`rounded-2xl border p-6 shadow-xs ${m.accent}`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className={`rounded-lg px-2.5 py-1 text-xs font-extrabold ${m.badge}`}>
-                      {m.num}
-                    </span>
-                    <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-700 shadow-2xs">
-                      {m.billing}
-                    </span>
-                  </div>
-                  <div className="mt-4 flex items-center gap-3">
-                    <Icon className="h-5 w-5 text-slate-800" />
-                    <h3 className="text-base font-extrabold text-slate-900">{m.title}</h3>
-                  </div>
-                  <ul className="mt-4 space-y-2.5">
-                    {m.items.map((item) => (
-                      <li key={item} className="flex items-start gap-2 text-sm text-slate-700">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
+          <HeroComposer />
+        </div>
+      </section>
+
+      {/* 4 Signature Obsidian Modules */}
+      <main className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
+        <div className="grid gap-5 md:grid-cols-2">
+          {MODULES.map((m) => {
+            const Icon = m.icon;
+            return (
+              <div key={m.num} className="veloa-card rounded-[28px] p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className={`rounded-full border px-3 py-1 text-xs font-extrabold ${m.glow}`}>
+                    {m.num}
+                  </span>
+                  <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-bold text-[#d2cbd8]">
+                    {m.billing}
+                  </span>
                 </div>
-              );
-            })}
-          </div>
-        </section>
 
-        {/* Free Hook Banner */}
-        <section className="mt-10 rounded-2xl border border-indigo-200 bg-white p-6 shadow-xs sm:p-8">
-          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-            <div>
-              <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-extrabold text-indigo-700">
-                شروع رایگان بدون کارت بانکی + بوست ۷۲ ساعته
-              </span>
-              <h3 className="mt-3 text-lg font-extrabold text-slate-900">
-                اول کیفیت را ببینید، بعد ماژول دلخواهتان را باز کنید
-              </h3>
-              <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-600">
-                در حساب رایگان دائمی، نمره پروفایل + قیمت پیشنهادی + عنوان و بخش اول معرفی + آلارم
-                تلگرام و ۸ پاسخ چت ماهانه رایگان دارید؛ و با اتصال تلگرام، ۷۲ ساعت تست برنامه
-                مطالعاتی و دموی زنده سر کلاس نیز باز می‌شود.
-              </p>
-            </div>
+                <div className="mt-4 flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/8 text-[#e2b6ff]">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <h2 className="text-base font-extrabold text-white">{m.title}</h2>
+                </div>
+
+                <ul className="mt-4 space-y-2.5">
+                  {m.items.map((item) => (
+                    <li key={item} className="flex items-start gap-2 text-xs leading-6 text-[#d2cbd8] sm:text-sm">
+                      <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-emerald-400" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-5 flex items-center gap-2 border-t border-purple-300/12 pt-3 text-[11px] font-bold text-[#aea4b4]">
+                  <Smartphone className="h-3.5 w-3.5 text-[#d7b8ff]" />
+                  <span>دستگاه‌های اجرا: {m.devices}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Bottom Action Card */}
+        <div className="veloa-beam-border veloa-glass mt-10 flex flex-col items-start justify-between gap-5 rounded-[28px] p-7 md:flex-row md:items-center">
+          <div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#e2b6ff]">
+              <Sparkles className="h-4 w-4" />
+              آماده ورود به استودیو هستید؟
+            </span>
+            <h3 className="mt-1.5 text-lg font-extrabold text-white">
+              همین الان پروفایل Preply خود را نمره‌دهی کنید و افزونه کروم را بگیرید
+            </h3>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <a
+              href="/downloads/veloa-copilot-extension.zip"
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-purple-400/35 bg-white/5 px-5 text-xs font-bold text-white hover:bg-purple-500/20"
+            >
+              <Chrome className="h-4 w-4 text-[#d7b8ff]" />
+              زیپ افزونه کروم
+            </a>
             <Link
               href="/app/preply/onboarding"
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 text-sm font-extrabold text-white shadow-md shadow-indigo-500/25 transition hover:bg-indigo-700"
+              className="veloa-btn-glow inline-flex h-11 items-center gap-2 rounded-full px-6 text-xs font-extrabold text-white"
             >
-              ورود به فرم ۶۰ ثانیه‌ای
+              شروع فرم ۶۰ ثانیه‌ای
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </div>
-        </section>
+        </div>
       </main>
     </div>
   );

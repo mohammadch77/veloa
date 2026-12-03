@@ -28,13 +28,11 @@ import {
 } from "@/lib/api";
 
 export default function PreplyStudentsPage() {
-  // Chat Drafter State (Module 2)
   const [studentNameChat, setStudentNameChat] = useState("Lukas");
   const [incomingMsg, setIncomingMsg] = useState("");
   const [chatRes, setChatRes] = useState<ChatDraftResponse | null>(null);
   const [chatLoading, setChatLoading] = useState(false);
 
-  // CRM & Trial Studio State (Module 3)
   const [students, setStudents] = useState<StudentOut[]>([]);
   const [newName, setNewName] = useState("");
   const [newGoal, setNewGoal] = useState("");
@@ -46,11 +44,7 @@ export default function PreplyStudentsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    listPreplyStudents()
-      .then(setStudents)
-      .catch(() => {
-        // User may not be logged in yet
-      });
+    listPreplyStudents().then(setStudents).catch(() => {});
   }, []);
 
   const copyText = async (key: string, text: string) => {
@@ -58,9 +52,7 @@ export default function PreplyStudentsPage() {
       await navigator.clipboard.writeText(text);
       setCopiedKey(key);
       window.setTimeout(() => setCopiedKey(null), 1600);
-    } catch {
-      // Ignore clipboard error
-    }
+    } catch {}
   };
 
   const handleDraftChat = async (e: React.FormEvent) => {
@@ -122,29 +114,29 @@ export default function PreplyStudentsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-24">
+    <div className="min-h-screen bg-[#08060c] pb-28 text-[#f9f7fa]">
       <Navbar />
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <PreplyAppNav active="students" />
 
         {error && (
-          <div className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">
+          <div className="mb-5 rounded-2xl border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-xs font-bold text-rose-200">
             {error}
           </div>
         )}
 
         <div className="grid gap-6 lg:grid-cols-2">
-          {/* Module 2: Policy-Safe Chat Reply Drafter */}
-          <section className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-xs sm:p-6">
+          {/* Module 2: Safe Chat Drafter */}
+          <section className="veloa-card rounded-[26px] p-5 sm:p-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <MessageSquare className="h-5 w-5 text-emerald-600" />
-                <h2 className="text-base font-extrabold text-slate-900">
+                <MessageSquare className="h-5 w-5 text-emerald-400" />
+                <h2 className="text-base font-extrabold text-white">
                   پاسخ‌ساز ایمن چت Preply (ماژول ۲)
                 </h2>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 سپر قوانین فعال
               </span>
@@ -156,7 +148,7 @@ export default function PreplyStudentsPage() {
                 value={studentNameChat}
                 onChange={(e) => setStudentNameChat(e.target.value)}
                 placeholder="نام شاگرد (اختیاری)"
-                className="h-10 w-full rounded-xl border border-slate-300 px-3 text-sm"
+                className="veloa-input h-10 w-full rounded-xl px-3 text-sm"
               />
               <textarea
                 rows={3}
@@ -164,12 +156,12 @@ export default function PreplyStudentsPage() {
                 value={incomingMsg}
                 onChange={(e) => setIncomingMsg(e.target.value)}
                 placeholder="پیام شاگرد در چت Preply را اینجا پیست کنید..."
-                className="w-full rounded-xl border border-slate-300 p-3 text-sm focus:border-emerald-500 focus:outline-none"
+                className="veloa-input w-full rounded-xl p-3 text-sm"
               />
               <button
                 type="submit"
                 disabled={chatLoading}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-sm font-extrabold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-500 text-sm font-extrabold text-white shadow-[0_6px_22px_rgba(16,185,129,0.35)] transition hover:brightness-110 disabled:opacity-60"
               >
                 <Sparkles className="h-4 w-4" />
                 {chatLoading ? "در حال ساخت ۳ پاسخ ایمن..." : "تولید ۳ گزینه پاسخ ایمن"}
@@ -181,40 +173,40 @@ export default function PreplyStudentsPage() {
                 {chatRes.policy_warnings.map((w) => (
                   <div
                     key={w}
-                    className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-bold text-amber-800"
+                    className="flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-500/15 p-3 text-xs font-bold text-amber-200"
                   >
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>{w}</span>
                   </div>
                 ))}
                 {chatRes.replies.map((opt, i) => (
-                  <div key={opt.label} className="rounded-xl border border-emerald-100 bg-slate-50 p-3.5">
+                  <div key={opt.label} className="rounded-2xl border border-emerald-400/20 bg-[#0b0813]/90 p-3.5">
                     <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold text-emerald-900">{opt.label}</span>
+                      <span className="text-xs font-extrabold text-emerald-300">{opt.label}</span>
                       <button
                         type="button"
                         onClick={() => copyText(`reply-${i}`, opt.text)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                        className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500"
                       >
                         {copiedKey === `reply-${i}` ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                         {copiedKey === `reply-${i}` ? "کپی شد" : "کپی ۱ کلیک"}
                       </button>
                     </div>
-                    <p className="target-lang-block text-xs leading-6 text-slate-700">{opt.text}</p>
+                    <p className="target-lang-block text-xs leading-6 text-[#e2d9ec]">{opt.text}</p>
                   </div>
                 ))}
-                <div className="text-center text-[11px] font-bold text-slate-500">
-                  سهمیه پاسخ باقی‌مانده: <span className="tabular-nums text-emerald-700">{chatRes.quota_remaining}</span>
+                <div className="text-center text-[11px] font-bold text-[#aea4b4]">
+                  سهمیه پاسخ باقی‌مانده: <span className="tabular-nums text-emerald-300">{chatRes.quota_remaining}</span>
                 </div>
               </div>
             )}
           </section>
 
-          {/* Module 3: Student CRM & Trial Blueprint */}
-          <section className="rounded-2xl border border-amber-200 bg-white p-5 shadow-xs sm:p-6">
+          {/* Module 3: Student CRM */}
+          <section className="veloa-card rounded-[26px] p-5 sm:p-6">
             <div className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-amber-600" />
-              <h2 className="text-base font-extrabold text-slate-900">
+              <Users className="h-5 w-5 text-amber-400" />
+              <h2 className="text-base font-extrabold text-white">
                 مدیریت شاگردان و سناریوی Trial (ماژول ۳)
               </h2>
             </div>
@@ -225,30 +217,30 @@ export default function PreplyStudentsPage() {
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="نام شاگرد"
-                className="h-10 rounded-xl border border-slate-300 px-3 text-sm"
+                className="veloa-input h-10 rounded-xl px-3 text-sm"
               />
               <input
                 type="text"
                 value={newGoal}
                 onChange={(e) => setNewGoal(e.target.value)}
-                placeholder="هدف (مثلاً IELTS / مصاحبه)"
-                className="h-10 rounded-xl border border-slate-300 px-3 text-sm"
+                placeholder="هدف (IELTS / مصاحبه)"
+                className="veloa-input h-10 rounded-xl px-3 text-sm"
               />
               <div className="flex gap-2">
                 <select
                   value={newLevel}
                   onChange={(e) => setNewLevel(e.target.value)}
-                  className="h-10 w-20 rounded-xl border border-slate-300 bg-white px-2 text-xs font-bold"
+                  className="veloa-input h-10 w-20 rounded-xl px-2 text-xs font-bold"
                 >
                   {["A1", "A2", "B1", "B2", "C1"].map((lvl) => (
-                    <option key={lvl} value={lvl}>
+                    <option key={lvl} value={lvl} className="bg-[#15101d]">
                       {lvl}
                     </option>
                   ))}
                 </select>
                 <button
                   type="submit"
-                  className="inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-xl bg-amber-600 px-3 text-xs font-extrabold text-white hover:bg-amber-700"
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-xl bg-amber-500 px-3 text-xs font-extrabold text-slate-950 hover:bg-amber-400"
                 >
                   <Plus className="h-4 w-4" />
                   ثبت
@@ -258,36 +250,36 @@ export default function PreplyStudentsPage() {
 
             <div className="mt-4 space-y-2.5">
               {students.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500">
+                <div className="rounded-2xl border border-dashed border-purple-300/20 bg-[#0b0813]/60 p-5 text-center text-xs text-[#9e93a8]">
                   هنوز شاگردی ثبت نشده است؛ اولین شاگرد را اضافه کنید تا نقشه جلسه Trial برایش ساخته شود.
                 </div>
               ) : (
                 students.map((st) => (
                   <div
                     key={st.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-purple-300/15 bg-[#0b0813]/85 p-3.5"
                   >
                     <div>
-                      <div className="text-sm font-extrabold text-slate-900">
+                      <div className="text-sm font-extrabold text-white">
                         {st.display_name}{" "}
-                        <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800">
+                        <span className="rounded-md bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300">
                           {st.cefr_level}
                         </span>
                       </div>
-                      <div className="text-xs text-slate-600">{st.goal_summary || "هدف عمومی"}</div>
+                      <div className="text-xs text-[#aea4b4]">{st.goal_summary || "هدف عمومی"}</div>
                     </div>
                     <div className="flex gap-1.5">
                       <button
                         type="button"
                         onClick={() => handleBuildBlueprint(st.id, 25)}
-                        className="rounded-lg bg-indigo-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-indigo-700"
+                        className="veloa-btn-glow rounded-full px-3 py-1.5 text-[11px] font-bold text-white"
                       >
                         سناریو ۲۵ دقیقه
                       </button>
                       <button
                         type="button"
                         onClick={() => handleBuildBlueprint(st.id, 50)}
-                        className="rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-indigo-700 hover:bg-indigo-50"
+                        className="rounded-full border border-purple-400/35 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-[#e2b6ff] hover:bg-purple-500/20"
                       >
                         ۵۰ دقیقه
                       </button>
@@ -299,21 +291,21 @@ export default function PreplyStudentsPage() {
           </section>
         </div>
 
-        {/* Trial Blueprint + 24h Post-Trial Follow-up Output */}
+        {/* Trial Blueprint & 24h Follow-up */}
         {blueprint && (
-          <section className="mt-6 rounded-2xl border-2 border-indigo-200 bg-white p-5 shadow-xs sm:p-6">
-            <div className="flex items-center gap-2 text-base font-extrabold text-indigo-950">
-              <BookOpen className="h-5 w-5 text-indigo-600" />
+          <section className="veloa-beam-border veloa-card mt-6 rounded-[26px] p-5 sm:p-6">
+            <div className="flex items-center gap-2 text-base font-extrabold text-white">
+              <BookOpen className="h-5 w-5 text-[#d7b8ff]" />
               نقشه جلسه Trial ({blueprint.duration_minutes} دقیقه‌ای)
             </div>
             <div className="mt-4 grid gap-4 md:grid-cols-3">
               {blueprint.blocks.map((b) => (
-                <div key={b.minute_range} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <span className="tabular-nums rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-extrabold text-indigo-800">
+                <div key={b.minute_range} className="rounded-2xl border border-purple-300/15 bg-[#0b0813]/90 p-4">
+                  <span className="tabular-nums rounded-full border border-purple-400/30 bg-purple-500/20 px-2.5 py-0.5 text-[11px] font-extrabold text-[#e2b6ff]">
                     {b.minute_range}
                   </span>
-                  <h4 className="mt-2 text-sm font-extrabold text-slate-900">{b.title}</h4>
-                  <ul className="mt-2 space-y-1 text-xs leading-5 text-slate-600">
+                  <h4 className="mt-2.5 text-sm font-extrabold text-white">{b.title}</h4>
+                  <ul className="mt-2 space-y-1 text-xs leading-5 text-[#d2cbd8]">
                     {b.script_prompts.map((p) => (
                       <li key={p}>• {p}</li>
                     ))}
@@ -322,9 +314,8 @@ export default function PreplyStudentsPage() {
               ))}
             </div>
 
-            {/* 24h Follow-up Generator */}
-            <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50/50 p-4">
-              <div className="text-xs font-extrabold text-amber-950">
+            <div className="mt-6 rounded-2xl border border-amber-400/25 bg-amber-500/10 p-4">
+              <div className="text-xs font-extrabold text-amber-200">
                 تولید فوری برنامه مطالعاتی و پیام پیگیری ۲۴ ساعته بعد از کلاس
               </div>
               <div className="mt-2 flex flex-col gap-2 sm:flex-row">
@@ -332,13 +323,13 @@ export default function PreplyStudentsPage() {
                   type="text"
                   value={tutorNotes}
                   onChange={(e) => setTutorNotes(e.target.value)}
-                  placeholder="یادداشت کوتاه بعد از کلاس (مثلاً: دایره لغت خوب بود، روی زمان گذشته و اعتمادبه‌نفس کار کنیم)"
-                  className="h-10 flex-1 rounded-xl border border-amber-300 bg-white px-3 text-sm"
+                  placeholder="یادداشت کوتاه بعد از کلاس..."
+                  className="veloa-input h-10 flex-1 rounded-xl px-3 text-sm"
                 />
                 <button
                   type="button"
                   onClick={handleGenerateFollowup}
-                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-5 text-xs font-extrabold text-white hover:bg-amber-700"
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-amber-500 px-5 text-xs font-extrabold text-slate-950 hover:bg-amber-400"
                 >
                   <Send className="h-3.5 w-3.5" />
                   ساخت پیام پیگیری
@@ -346,21 +337,21 @@ export default function PreplyStudentsPage() {
               </div>
 
               {followup && (
-                <div className="mt-4 rounded-xl border border-emerald-200 bg-white p-4">
+                <div className="mt-4 rounded-2xl border border-emerald-400/30 bg-[#0b0813] p-4">
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-emerald-800">
+                    <span className="text-xs font-extrabold text-emerald-300">
                       ✔ پیام پیگیری ۲۴ ساعته تاییدشده (آماده ارسال در چت Preply)
                     </span>
                     <button
                       type="button"
                       onClick={() => copyText("followup", followup.followup_message)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white"
+                      className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white"
                     >
                       {copiedKey === "followup" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                       {copiedKey === "followup" ? "کپی شد" : "کپی پیام"}
                     </button>
                   </div>
-                  <pre className="target-lang-block whitespace-pre-wrap text-xs leading-6 text-slate-700">
+                  <pre className="target-lang-block whitespace-pre-wrap text-xs leading-6 text-[#e2d9ec]">
                     {followup.followup_message}
                   </pre>
                 </div>

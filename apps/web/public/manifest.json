@@ -4,8 +4,8 @@
   "description": "دستیار هوشمند رشد، جذب شاگرد و تدریس آنلاین در Preply و پلتفرم‌های بین‌المللی",
   "start_url": "/app/preply/onboarding",
   "display": "standalone",
-  "background_color": "#F8FAFC",
-  "theme_color": "#4F46E5",
+  "background_color": "#08060c",
+  "theme_color": "#9c5ce9",
   "dir": "rtl",
   "lang": "fa"
 }

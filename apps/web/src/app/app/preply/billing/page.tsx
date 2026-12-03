@@ -21,9 +21,9 @@ const MODULE_NAMES_FA: Record<string, string> = {
 };
 
 const LAYER_LABELS: Record<string, { text: string; cls: string }> = {
-  one_time: { text: "تک‌خرید راه‌اندازی", cls: "bg-indigo-100 text-indigo-800" },
-  monthly: { text: "اشتراک ماهانه", cls: "bg-emerald-100 text-emerald-800" },
-  metered_pack: { text: "بسته ساعتی (Whisper)", cls: "bg-rose-100 text-rose-800" },
+  one_time: { text: "تک‌خرید راه‌اندازی", cls: "border-purple-400/35 bg-purple-500/20 text-[#e2b6ff]" },
+  monthly: { text: "اشتراک ماهانه", cls: "border-emerald-400/35 bg-emerald-500/20 text-emerald-300" },
+  metered_pack: { text: "بسته ساعتی (Whisper)", cls: "border-rose-400/35 bg-rose-500/20 text-rose-300" },
 };
 
 export default function PreplyBillingPage() {
@@ -43,16 +43,13 @@ export default function PreplyBillingPage() {
       ]);
       setCatalog(cat);
       setEntitlements(ents);
-    } catch {
-      // User not signed in yet
-    }
+    } catch {}
   };
 
   useEffect(() => {
     loadAll(tier);
   }, [tier]);
 
-  // Handle gateway callback verification (?verify=1&Authority=...)
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
@@ -102,7 +99,6 @@ export default function PreplyBillingPage() {
         gateway: "zarinpal",
       });
       if (res.gateway === "sandbox") {
-        // Instant local sandbox verification for smooth MVP testing
         const verified = await verifyBillingPayment(res.authority);
         setNotice(
           verified.bonus_mod1_unlocked
@@ -121,32 +117,32 @@ export default function PreplyBillingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-24">
+    <div className="min-h-screen bg-[#08060c] pb-28 text-[#f9f7fa]">
       <Navbar />
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <PreplyAppNav active="billing" />
 
         {notice && (
-          <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-800">
+          <div className="mb-5 rounded-2xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-3 text-xs font-bold text-emerald-200">
             {notice}
           </div>
         )}
         {error && (
-          <div className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">
+          <div className="mb-5 rounded-2xl border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-xs font-bold text-rose-200">
             {error}
           </div>
         )}
 
-        {/* QuotaMeter Section */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-          <div className="flex items-center gap-2 text-base font-extrabold text-slate-900">
-            <Gauge className="h-5 w-5 text-indigo-600" />
+        {/* QuotaMeter */}
+        <section className="veloa-card rounded-[26px] p-5 sm:p-6">
+          <div className="flex items-center gap-2 text-base font-extrabold text-white">
+            <Gauge className="h-5 w-5 text-[#d7b8ff]" />
             وضعیت زنده سهمیه‌ها و ماژول‌های فعال شما (QuotaMeter)
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {entitlements.length === 0 ? (
-              <div className="col-span-full rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500">
+              <div className="col-span-full rounded-2xl border border-dashed border-purple-300/20 bg-[#0b0813]/70 p-4 text-center text-xs text-[#9e93a8]">
                 برای مشاهده سهمیه زنده، ابتدا از تب «پروفایل» با شماره موبایل وارد شوید.
               </div>
             ) : (
@@ -157,17 +153,20 @@ export default function PreplyBillingPage() {
                     ? `${Math.floor(e.quota_remaining / 60)} دقیقه`
                     : `${e.quota_remaining} از ${e.quota_total}`;
                 return (
-                  <div key={`${e.module_code}-${idx}`} className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                    <div className="text-xs font-extrabold text-slate-900">
+                  <div
+                    key={`${e.module_code}-${idx}`}
+                    className="rounded-2xl border border-purple-300/15 bg-[#0b0813]/85 p-3.5"
+                  >
+                    <div className="text-xs font-extrabold text-white">
                       {MODULE_NAMES_FA[e.module_code] || e.module_code}
                     </div>
-                    <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
+                    <div className="mt-1 flex items-center justify-between text-[11px] text-[#aea4b4]">
                       <span>{e.billing_cycle}</span>
-                      <span className="tabular-nums font-bold text-indigo-700">{unitVal}</span>
+                      <span className="tabular-nums font-bold text-[#e2b6ff]">{unitVal}</span>
                     </div>
-                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
                       <div
-                        className="h-full rounded-full bg-gradient-to-l from-indigo-600 to-emerald-500"
+                        className="h-full rounded-full bg-gradient-to-l from-[#a855f7] to-emerald-400"
                         style={{ width: `${Math.min(100, pct)}%` }}
                       />
                     </div>
@@ -178,49 +177,47 @@ export default function PreplyBillingPage() {
           </div>
         </section>
 
-        {/* Tier Selector + 72h Bonus Banner */}
-        <section className="mt-6 rounded-2xl border border-indigo-200 bg-white p-5 shadow-xs sm:p-6">
+        {/* Modular Cart */}
+        <section className="veloa-card mt-6 rounded-[26px] p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1 className="text-lg font-extrabold text-slate-900">
+              <h1 className="text-lg font-extrabold text-white">
                 سبد خرید ماژولار (یک‌باره • ماهانه • بسته ساعتی)
               </h1>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-[#aea4b4]">
                 فقط ماژول‌هایی که الان نیاز دارید را روشن کنید و سطح کیفیت هوش مصنوعی را انتخاب نمایید.
               </p>
             </div>
 
-            {/* Economic vs Strong Model Tier Toggle */}
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs font-extrabold">
+            <div className="veloa-glass inline-flex rounded-full p-1 text-xs font-extrabold">
               <button
                 type="button"
                 onClick={() => setTier("economic")}
-                className={`rounded-lg px-3.5 py-2 transition ${
-                  tier === "economic" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600"
+                className={`rounded-full px-4 py-2 transition ${
+                  tier === "economic" ? "bg-white/15 text-white" : "text-[#aea4b4]"
                 }`}
               >
-                تیِر اقتصادی (سریع و به‌صرفه)
+                تیِر اقتصادی
               </button>
               <button
                 type="button"
                 onClick={() => setTier("strong")}
-                className={`rounded-lg px-3.5 py-2 transition ${
-                  tier === "strong" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600"
+                className={`rounded-full px-4 py-2 transition ${
+                  tier === "strong" ? "veloa-btn-glow text-white" : "text-[#aea4b4]"
                 }`}
               >
-                تیِر قوی (Claude Sonnet / Pro)
+                تیِر قوی (Sonnet / Pro)
               </button>
             </div>
           </div>
 
           {catalog?.eligible_for_72h_mod1_bonus && (
-            <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs font-bold text-amber-900">
-              <Gift className="h-5 w-5 shrink-0 text-amber-600" />
+            <div className="mt-4 flex items-center gap-2.5 rounded-2xl border border-amber-400/35 bg-amber-500/15 p-3.5 text-xs font-bold text-amber-200">
+              <Gift className="h-5 w-5 shrink-0 text-amber-300" />
               <span>{catalog.bonus_message_fa}</span>
             </div>
           )}
 
-          {/* Modular SKU Cards */}
           <div className="mt-5 grid gap-4 md:grid-cols-2">
             {catalog?.items.map((item) => {
               const checked = selectedSkus.includes(item.sku);
@@ -230,27 +227,27 @@ export default function PreplyBillingPage() {
                   key={item.sku}
                   type="button"
                   onClick={() => toggleSku(item.sku)}
-                  className={`flex flex-col justify-between rounded-2xl border-2 p-4 text-right transition ${
+                  className={`flex flex-col justify-between rounded-[24px] border p-4.5 text-right transition ${
                     checked
-                      ? "border-indigo-600 bg-indigo-50/40 shadow-xs"
-                      : "border-slate-200 bg-white hover:border-slate-300"
+                      ? "veloa-beam-border border-purple-400/60 bg-purple-500/15 shadow-[0_0_32px_rgba(168,85,247,0.2)]"
+                      : "border-purple-300/12 bg-[#0b0813]/85 hover:border-purple-400/35"
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${badge.cls}`}>
+                      <span className={`rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold ${badge.cls}`}>
                         {badge.text}
                       </span>
-                      {checked && <CheckCircle2 className="h-5 w-5 text-indigo-600" />}
+                      {checked && <CheckCircle2 className="h-5 w-5 text-[#e2b6ff]" />}
                     </div>
-                    <div className="mt-2.5 text-sm font-extrabold text-slate-900">{item.title_fa}</div>
-                    <p className="mt-1 text-xs leading-5 text-slate-600">{item.description_fa}</p>
+                    <div className="mt-2.5 text-sm font-extrabold text-white">{item.title_fa}</div>
+                    <p className="mt-1 text-xs leading-5 text-[#d2cbd8]">{item.description_fa}</p>
                   </div>
-                  <div className="mt-3 flex items-baseline justify-between border-t border-slate-100 pt-2.5">
-                    <span className="tabular-nums text-base font-extrabold text-indigo-700">
+                  <div className="mt-3 flex items-baseline justify-between border-t border-purple-300/12 pt-2.5">
+                    <span className="tabular-nums text-base font-extrabold text-[#e2b6ff]">
                       {item.price_toman.toLocaleString("fa-IR")} تومان
                     </span>
-                    <span className="tabular-nums text-xs font-bold text-slate-400">
+                    <span className="tabular-nums text-xs font-bold text-[#9e93a8]">
                       معادل دلاری: ${item.price_usd}
                     </span>
                   </div>
@@ -259,10 +256,9 @@ export default function PreplyBillingPage() {
             })}
           </div>
 
-          {/* Checkout Sticky Footer */}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-slate-900 p-5 text-white">
+          <div className="veloa-glass mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
             <div>
-              <div className="text-xs text-slate-300">جمع سبد انتخابی ({selectedSkus.length} مورد)</div>
+              <div className="text-xs text-[#d2cbd8]">جمع سبد انتخابی ({selectedSkus.length} مورد)</div>
               <div className="tabular-nums mt-1 text-2xl font-extrabold text-amber-300">
                 {totalToman.toLocaleString("fa-IR")} تومان
               </div>
@@ -271,10 +267,10 @@ export default function PreplyBillingPage() {
               type="button"
               disabled={loading || selectedSkus.length === 0}
               onClick={handleCheckout}
-              className="inline-flex h-12 items-center gap-2 rounded-xl bg-indigo-500 px-6 text-sm font-extrabold text-white shadow-md transition hover:bg-indigo-400 disabled:opacity-50"
+              className="veloa-btn-glow inline-flex h-12 items-center gap-2 rounded-full px-7 text-sm font-extrabold text-white disabled:opacity-50"
             >
               <CreditCard className="h-4 w-4" />
-              {loading ? "در حال اتصال به درگاه..." : "پرداخت و فعال‌سازی آنی ماژول‌ها"}
+              {loading ? "در حال اتصال به درگاه..." : "پرداخت و فعال‌سازی آنی"}
               <Sparkles className="h-4 w-4" />
             </button>
           </div>
