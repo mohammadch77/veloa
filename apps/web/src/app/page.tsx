@@ -26,7 +26,7 @@ export default function HomePage() {
       {/* ================================================================= */}
       {/* 1. HERO SECTION — Multi-Agent Marketplace + Platform Logos + Card Fan */}
       {/* ================================================================= */}
-      <section className="veloa-hero-grid relative overflow-hidden pb-20 pt-14 sm:pb-28 sm:pt-20">
+      <section className="veloa-hero-grid relative overflow-hidden pb-16 pt-10 sm:pb-24 sm:pt-14">
         {/* Ambient Obsidian-Violet Aura */}
         <div
           aria-hidden

@@ -64,14 +64,23 @@ body {
   font-family: "Inter", "Segoe UI", system-ui, sans-serif;
 }
 
-/* 72px Luminous Hero Grid fading vertically (BesazAI + 21st.dev style) */
+/* 72px Luminous Hero Grid fading vertically ONLY on background layer (never masking children!) */
 .veloa-hero-grid {
+  position: relative;
+  isolation: isolate;
+}
+.veloa-hero-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-image:
-    linear-gradient(to right, rgba(226, 182, 255, 0.065) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(226, 182, 255, 0.065) 1px, transparent 1px);
+    linear-gradient(to right, rgba(226, 182, 255, 0.085) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(226, 182, 255, 0.085) 1px, transparent 1px);
   background-size: 72px 72px;
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 15%, rgba(0, 0, 0, 0) 88%);
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 15%, rgba(0, 0, 0, 0) 88%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 10%, rgba(0, 0, 0, 0.45) 65%, rgba(0, 0, 0, 0) 98%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 10%, rgba(0, 0, 0, 0.45) 65%, rgba(0, 0, 0, 0) 98%);
 }
 
 /* Frosted Dark Glass Surface */
