@@ -16,7 +16,7 @@ const MARQUEE_ITEMS = [
   { name: "Gemini 2.5 Pro", tag: "برنامه مطالعاتی ۲۴h", accent: "from-sky-500/30 to-indigo-500/10", icon: BrainCircuit },
   { name: "Policy Guardrail", tag: "سپر ایمنی اکانت", accent: "from-emerald-500/30 to-teal-500/10", icon: ShieldCheck },
   { name: "DeepSeek V4 & Nano", tag: "پاسخ‌ساز سریع اقتصادی", accent: "from-amber-500/25 to-purple-500/10", icon: Cpu },
-  { name: "Upwork Copilot", tag: "ایجنت بعدی ولوا", accent: "from-emerald-500/25 to-cyan-500/10", icon: Briefcase },
+  { name: "Upwork Copilot", tag: "ایجنت بعدی ولوآ", accent: "from-emerald-500/25 to-cyan-500/10", icon: Briefcase },
   { name: "BGE-M3 Memory", tag: "حافظه معنایی شاگردان", accent: "from-indigo-500/30 to-violet-500/10", icon: Layers },
 ];
 

@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="65%">
+      <stop offset="0%" stop-color="#221036"/>
+      <stop offset="55%" stop-color="#10081b"/>
+      <stop offset="100%" stop-color="#08060c"/>
+    </radialGradient>
+    <radialGradient id="aura" cx="50%" cy="48%" r="40%">
+      <stop offset="0%" stop-color="#e879f9" stop-opacity="0.45"/>
+      <stop offset="45%" stop-color="#9333ea" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#08060c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="prismTop" x1="260" y1="180" x2="540" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f5d0fe" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#c084fc" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#4c1d95" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="prismLeft" x1="220" y1="300" x2="400" y2="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#3b0764" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0.42"/>
+    </linearGradient>
+    <linearGradient id="prismRight" x1="400" y1="300" x2="580" y2="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e879f9" stop-opacity="0.78"/>
+      <stop offset="50%" stop-color="#6b21a8" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="120" y1="260" x2="680" y2="540" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#e2b6ff" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#c084fc" stop-opacity="0.3"/>
+    </linearGradient>
+    <linearGradient id="cardGlass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#a855f7" stop-opacity="0.08"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="16" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+  </defs>
+
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="400" r="320" fill="url(#aura)"/>
+
+  <!-- Subtle concentric orbital rings -->
+  <circle cx="400" cy="400" r="290" stroke="#c084fc" stroke-opacity="0.16" stroke-width="1.2" stroke-dasharray="4 10"/>
+  <circle cx="400" cy="400" r="230" stroke="#34d399" stroke-opacity="0.18" stroke-width="1.2"/>
+  <ellipse cx="400" cy="410" rx="285" ry="96" transform="rotate(-18 400 410)" stroke="url(#ring)" stroke-width="3" filter="url(#glow)" opacity="0.85"/>
+  <ellipse cx="400" cy="410" rx="260" ry="82" transform="rotate(22 400 410)" stroke="#e879f9" stroke-opacity="0.38" stroke-width="1.6"/>
+
+  <!-- Central glowing backdrop flare -->
+  <ellipse cx="400" cy="400" rx="110" ry="110" fill="#d946ef" opacity="0.35" filter="url(#softGlow)"/>
+
+  <!-- Sculpted 3D Glass Prism Storefront Core -->
+  <g filter="url(#glow)">
+    <!-- Back facet -->
+    <polygon points="400,175 565,325 400,625 235,325" fill="#1b0d2e" fill-opacity="0.7" stroke="#e9d5ff" stroke-opacity="0.45" stroke-width="1.5"/>
+    <!-- Left glass facet -->
+    <polygon points="235,325 400,410 400,625" fill="url(#prismLeft)" stroke="#e9d5ff" stroke-opacity="0.55" stroke-width="1.5"/>
+    <!-- Right glass facet -->
+    <polygon points="565,325 400,410 400,625" fill="url(#prismRight)" stroke="#f5d0fe" stroke-opacity="0.65" stroke-width="1.5"/>
+    <!-- Top glass crown -->
+    <polygon points="400,175 565,325 400,410 235,325" fill="url(#prismTop)" stroke="#ffffff" stroke-opacity="0.75" stroke-width="1.8"/>
+    <!-- Inner luminous crystal diamond -->
+    <polygon points="400,275 468,365 400,468 332,365" fill="#fdf4ff" fill-opacity="0.22" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.6"/>
+    <!-- Core AI spark star -->
+    <path d="M400 326 L411 354 L439 365 L411 376 L400 404 L389 376 L361 365 L389 354 Z" fill="#ffffff" filter="url(#glow)"/>
+  </g>
+
+  <!-- Orbiting holographic Gig storefront cards -->
+  <g transform="translate(132 252) rotate(-14)">
+    <rect width="106" height="72" rx="16" fill="url(#cardGlass)" stroke="#e9d5ff" stroke-opacity="0.55" stroke-width="1.5"/>
+    <rect x="16" y="18" width="46" height="8" rx="4" fill="#f5d0fe" fill-opacity="0.85"/>
+    <rect x="16" y="34" width="72" height="6" rx="3" fill="#c084fc" fill-opacity="0.5"/>
+    <circle cx="82" cy="52" r="7" fill="#34d399"/>
+  </g>
+
+  <g transform="translate(562 215) rotate(12)">
+    <rect width="112" height="76" rx="16" fill="url(#cardGlass)" stroke="#34d399" stroke-opacity="0.6" stroke-width="1.5"/>
+    <rect x="16" y="18" width="54" height="8" rx="4" fill="#a7f3d0" fill-opacity="0.9"/>
+    <rect x="16" y="35" width="76" height="6" rx="3" fill="#e9d5ff" fill-opacity="0.45"/>
+    <path d="M22 55 L26 62 L34 63 L28 68 L29 76 L22 72 L15 76 L16 68 L10 63 L18 62 Z" transform="translate(68 -14) scale(0.75)" fill="#fde047"/>
+  </g>
+
+  <g transform="translate(534 510) rotate(-10)">
+    <rect width="102" height="66" rx="15" fill="url(#cardGlass)" stroke="#f0abfc" stroke-opacity="0.55" stroke-width="1.5"/>
+    <rect x="15" y="16" width="42" height="7" rx="3.5" fill="#f5d0fe" fill-opacity="0.85"/>
+    <rect x="15" y="31" width="68" height="6" rx="3" fill="#c084fc" fill-opacity="0.5"/>
+    <rect x="15" y="45" width="36" height="8" rx="4" fill="#34d399" fill-opacity="0.85"/>
+  </g>
+
+  <!-- Floating luminous particles & star sparks -->
+  <circle cx="218" cy="542" r="9" fill="#e879f9" filter="url(#glow)"/>
+  <circle cx="628" cy="410" r="6" fill="#34d399" filter="url(#glow)"/>
+  <circle cx="275" cy="185" r="5" fill="#f5d0fe"/>
+  <circle cx="515" cy="168" r="4" fill="#34d399"/>
+  <circle cx="170" cy="435" r="4" fill="#c084fc"/>
+  <circle cx="485" cy="635" r="5" fill="#e2b6ff"/>
+</svg>

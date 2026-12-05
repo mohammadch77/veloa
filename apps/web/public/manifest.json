@@ -1,7 +1,7 @@
 {
-  "name": "Veloa — پلتفرم ایجنت‌های هوشمند",
-  "short_name": "Veloa",
-  "description": "دستیار هوشمند رشد، جذب شاگرد و تدریس آنلاین در Preply و پلتفرم‌های بین‌المللی",
+  "name": "ولوآ (Veloa AI) — مرجع ایجنت‌های هوش مصنوعی",
+  "short_name": "ولوآ",
+  "description": "مرجع تخصصی ایجنت‌های هوش مصنوعی برای Preply، Upwork، Freelancer و Fiverr",
   "start_url": "/app/preply/onboarding",
   "display": "standalone",
   "background_color": "#08060c",

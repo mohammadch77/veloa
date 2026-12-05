@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Veloa (ولوا) — پلتفرم ایجنت‌های هوشمند کار آنلاین و Preply",
+  title: "ولوآ (Veloa AI) — مرجع ایجنت‌های هوش مصنوعی کار و درآمد دلاری",
   description:
-    "دستیار هوشمند رشد، جذب شاگرد و تدریس آنلاین در Preply و پلتفرم‌های بین‌المللی — ایمن، ماژولار و سازگار با هر زبان و ریجن.",
+    "مرجع تخصصی ایجنت‌های هوش مصنوعی برای Preply، Upwork، Freelancer و Fiverr — ایمن، ماژولار و ۱۰۰٪ منطبق با قوانین پلتفرم‌ها.",
   manifest: "/manifest.json",
 };
 

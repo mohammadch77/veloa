@@ -1,0 +1,30 @@
+<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="veloaBg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d8b4fe"/>
+      <stop offset="38%" stop-color="#9333ea"/>
+      <stop offset="100%" stop-color="#3b0764"/>
+    </linearGradient>
+    <linearGradient id="veloaInner" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1b0d2e"/>
+      <stop offset="100%" stop-color="#090512"/>
+    </linearGradient>
+    <linearGradient id="veloaV" x1="16" y1="16" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#e9d5ff"/>
+      <stop offset="100%" stop-color="#c084fc"/>
+    </linearGradient>
+    <linearGradient id="veloaOrbit" x1="10" y1="22" x2="54" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="50%" stop-color="#f5d0fe"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#veloaBg)"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="15.5" fill="url(#veloaInner)"/>
+  <ellipse cx="32" cy="34" rx="21" ry="9.5" transform="rotate(-22 32 34)" stroke="url(#veloaOrbit)" stroke-width="1.8"/>
+  <path d="M17.5 21.5L29.6 46.5C30.6 48.5 33.4 48.5 34.4 46.5L46.5 21.5" stroke="url(#veloaV)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 13.5L34.2 18.8L39.5 21L34.2 23.2L32 28.5L29.8 23.2L24.5 21L29.8 18.8L32 13.5Z" fill="#f5d0fe"/>
+  <circle cx="17.5" cy="21.5" r="2.6" fill="#34d399"/>
+  <circle cx="46.5" cy="21.5" r="2.6" fill="#e879f9"/>
+</svg>
