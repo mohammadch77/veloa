@@ -51,7 +51,7 @@ body {
   color: #f9f7fa;
   font-family: "Vazirmatn", Tahoma, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .tabular-nums {
