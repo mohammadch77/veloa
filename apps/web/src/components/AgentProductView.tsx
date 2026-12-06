@@ -1,140 +1,23 @@
 import Link from "next/link";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Chrome,
-  Lock,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { CheckCircle2, Sparkles } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { SiteFooter } from "@/components/SiteFooter";
-import { PlatformLogoMark } from "@/components/PlatformLogos";
+import { ProductScrollStoryHero } from "@/components/ProductScrollStoryHero";
 import { CodehagenPricing } from "@/components/CodehagenPricing";
 import { RadialModulesGallery } from "@/components/RadialModulesGallery";
 import { VELOA_AGENTS, type VeloaAgentProduct } from "@/lib/agents-catalog";
 
 export function AgentProductView({ agent }: { agent: VeloaAgentProduct }) {
-  const isLive = agent.status === "live";
   const otherAgents = VELOA_AGENTS.filter((a) => a.slug !== agent.slug);
 
   return (
     <div className="min-h-screen bg-[#08060c] text-[#f5f3f7]">
       <Navbar />
 
-      {/* Product Hero */}
-      <section className="veloa-hero-grid relative overflow-hidden pb-16 pt-14 sm:pb-24 sm:pt-20">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute left-1/2 top-16 h-[380px] w-[620px] -translate-x-1/2 rounded-full bg-purple-600/20 blur-[120px]"
-        />
+      {/* 1. Scroll-Locked Dollar-Earning Story Hero (@gughigug/scroll-locked-video-hero) */}
+      <ProductScrollStoryHero agent={agent} />
 
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-            {/* Copy Column */}
-            <div className="lg:col-span-7">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-2 rounded-full border border-purple-300/25 bg-[#150e24]/90 px-3.5 py-1.5 text-xs font-extrabold text-white">
-                  <PlatformLogoMark platform={agent.platform} className="h-4 w-4" />
-                  <span className="font-sans">{agent.shortTitle}</span>
-                </span>
-                <span
-                  className={`rounded-full border px-3 py-1 text-xs font-extrabold ${agent.badgeClass}`}
-                >
-                  {agent.statusLabel}
-                </span>
-              </div>
-
-              <h1 className="veloa-gradient-text mt-5 text-3xl font-black leading-tight sm:text-5xl">
-                {agent.nameFa}
-              </h1>
-              <p className="mt-4 text-base font-bold leading-8 text-[#e2d4f5] sm:text-lg">
-                {agent.tagline}
-              </p>
-              <p className="mt-4 text-sm leading-7 text-[#bfb5cb]">
-                {agent.description}
-              </p>
-
-              {/* Hero Action Buttons */}
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link
-                  href={agent.appHref}
-                  className="veloa-btn-glow inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-extrabold"
-                >
-                  {isLive
-                    ? "شروع رایگان در استودیو ولوآ"
-                    : "عضویت در لیست انتظار نسخه زودهنگام"}
-                  <ArrowLeft className="h-4 w-4" />
-                </Link>
-                <a
-                  href="#pricing"
-                  className="inline-flex items-center gap-2 rounded-full border border-purple-300/25 bg-white/5 px-6 py-3.5 text-sm font-bold text-white transition hover:border-purple-400/50 hover:bg-purple-500/15"
-                >
-                  مشاهده تعرفه‌ها و ماژول‌ها
-                </a>
-                {isLive && (
-                  <Link
-                    href="/app/preply/growth"
-                    className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-5 py-3.5 text-xs font-extrabold text-emerald-300 transition hover:bg-emerald-500/20"
-                  >
-                    <Chrome className="h-4 w-4" />
-                    دانلود افزونه ایمن کروم
-                  </Link>
-                )}
-              </div>
-
-              {/* 3 Hero Telemetry Stats */}
-              <div className="mt-9 grid grid-cols-3 gap-3 sm:max-w-xl">
-                {agent.heroMetrics.map((m) => (
-                  <div
-                    key={m.label}
-                    className="rounded-2xl border border-purple-300/15 bg-[#120b20]/85 p-3.5 text-center backdrop-blur-md"
-                  >
-                    <div
-                      dir="ltr"
-                      className="tabular-nums text-base font-black text-[#e6ccff] sm:text-xl"
-                    >
-                      {m.value}
-                    </div>
-                    <div className="mt-1 text-[11px] text-[#9c90ad]">
-                      {m.label}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* 3D Glass Visual Showcase Column */}
-            <div className="lg:col-span-5">
-              <div className="veloa-beam-border rounded-[32px] p-[1.5px]">
-                <div className="overflow-hidden rounded-[31px] bg-[#0e081a] p-4">
-                  <div className="relative aspect-square w-full overflow-hidden rounded-[24px] border border-purple-300/20 bg-[#08060c]">
-                    <img
-                      src={agent.image}
-                      alt={agent.nameFa}
-                      className="h-full w-full object-cover"
-                    />
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#08060c] via-[#08060c]/60 to-transparent p-5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-[11px] font-extrabold text-emerald-300 backdrop-blur-md">
-                          <ShieldCheck className="h-3.5 w-3.5" />
-                          سپر قوانین {agent.platform} فعال
-                        </span>
-                        <span className="inline-flex items-center gap-1 rounded-full border border-purple-300/25 bg-[#150e24]/85 px-2.5 py-1 text-[10px] font-bold text-[#e2b6ff]">
-                          <Lock className="h-3 w-3" />
-                          Human-in-the-Loop
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 4 Core Modules Breakdown — Radial Scroll Gallery (@iamsatish4564) */}
+      {/* 2. 4 Core Modules Breakdown — Radial Scroll Gallery (@iamsatish4564) */}
       <section className="border-t border-purple-300/10 py-14 sm:py-20">
         <RadialModulesGallery agent={agent} />
 
@@ -160,7 +43,7 @@ export function AgentProductView({ agent }: { agent: VeloaAgentProduct }) {
         </div>
       </section>
 
-      {/* Codehagen-Inspired Modular Pricing Section */}
+      {/* 3. Codehagen-Inspired Modular Pricing Section */}
       <section
         id="pricing"
         className="border-t border-purple-300/10 bg-[#0a0712]/70 py-16 sm:py-24"
@@ -174,7 +57,7 @@ export function AgentProductView({ agent }: { agent: VeloaAgentProduct }) {
         </div>
       </section>
 
-      {/* Explore Other Veloa Agents */}
+      {/* 4. Explore Other Veloa Agents */}
       <section className="border-t border-purple-300/10 py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -204,6 +87,8 @@ export function AgentProductView({ agent }: { agent: VeloaAgentProduct }) {
                 <img
                   src={other.image}
                   alt={other.nameFa}
+                  loading="lazy"
+                  decoding="async"
                   className="h-16 w-16 shrink-0 rounded-2xl border border-purple-300/20 object-cover transition-transform duration-300 group-hover:scale-105"
                 />
                 <div className="min-w-0 flex-1">

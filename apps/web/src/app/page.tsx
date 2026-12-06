@@ -10,7 +10,7 @@ import { Navbar } from "@/components/Navbar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ScrollMorphHero } from "@/components/ScrollMorphHero";
 import { Agent3DFolders } from "@/components/Agent3DFolders";
-import { AgentCardFan } from "@/components/AgentCardFan";
+import { AgentsRadialCatalog } from "@/components/AgentsRadialCatalog";
 import { StaggerTestimonials } from "@/components/StaggerTestimonials";
 import { CircularBlogCarousel } from "@/components/CircularBlogCarousel";
 
@@ -53,9 +53,9 @@ export default function HomePage() {
       <div className="veloa-divider mx-auto max-w-6xl" />
 
       {/* ================================================================= */}
-      {/* 3. AGENTS CATALOG SECTION — Touch-Swipeable Card Fan + Services    */}
+      {/* 3. AGENTS CATALOG SECTION — Large-Card Radial Scroll Gallery       */}
       {/* ================================================================= */}
-      <section id="agents" className="relative overflow-hidden py-16 sm:py-24">
+      <section id="agents" className="relative overflow-x-clip py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto mb-10 max-w-2xl text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/25 bg-purple-500/10 px-4 py-1 text-xs font-extrabold text-[#d7b8ff]">
@@ -71,7 +71,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <AgentCardFan />
+          <AgentsRadialCatalog />
         </div>
       </section>
 
