@@ -363,3 +363,94 @@ export async function getAdminUsageSummary(adminKey: string) {
     headers: { "X-Admin-Key": adminKey },
   });
 }
+
+// ---------- Admin System Settings & Live Connection Test ----------
+
+export interface AdminSettingsOut {
+  app_env: string;
+  frontend_base_url: string;
+  arvan_base_url: string;
+  arvan_auth_prefix: string;
+  arvan_api_key_set: boolean;
+  arvan_api_key_masked: string;
+  model_econ_strategy: string;
+  model_econ_fast: string;
+  model_econ_crm: string;
+  model_strong_strategy: string;
+  model_strong_fast: string;
+  model_strong_crm: string;
+  model_embedding: string;
+  model_stt: string;
+  zarinpal_sandbox: boolean;
+  zarinpal_merchant_id_set: boolean;
+  zarinpal_merchant_id_masked: string;
+  telegram_bot_token_set: boolean;
+  telegram_bot_token_masked: string;
+}
+
+export interface AdminSettingsUpdatePayload {
+  app_env?: string;
+  frontend_base_url?: string;
+  arvan_base_url?: string;
+  arvan_auth_prefix?: string;
+  arvan_api_key?: string;
+  model_econ_strategy?: string;
+  model_econ_fast?: string;
+  model_econ_crm?: string;
+  model_strong_strategy?: string;
+  model_strong_fast?: string;
+  model_strong_crm?: string;
+  model_embedding?: string;
+  model_stt?: string;
+  zarinpal_sandbox?: boolean;
+  zarinpal_merchant_id?: string;
+  telegram_bot_token?: string;
+  new_admin_api_key?: string;
+}
+
+export interface ArvanTestOut {
+  ok: boolean;
+  mode: string;
+  model_tested: string;
+  base_url: string;
+  latency_ms: number;
+  reply_preview: string;
+  detail_fa: string;
+}
+
+export async function getAdminSettings(adminKey: string) {
+  return apiFetch<AdminSettingsOut>("/admin/settings", {
+    headers: { "X-Admin-Key": adminKey },
+  });
+}
+
+export async function updateAdminSettings(
+  adminKey: string,
+  payload: AdminSettingsUpdatePayload
+) {
+  return apiFetch<{
+    saved_keys: string[];
+    admin_key_rotated: boolean;
+    settings: AdminSettingsOut;
+  }>("/admin/settings", {
+    method: "PUT",
+    headers: { "X-Admin-Key": adminKey },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function testArvanConnection(
+  adminKey: string,
+  payload: {
+    arvan_base_url?: string;
+    arvan_api_key?: string;
+    arvan_auth_prefix?: string;
+    model_id?: string;
+  }
+) {
+  return apiFetch<ArvanTestOut>("/admin/test-arvan", {
+    method: "POST",
+    headers: { "X-Admin-Key": adminKey },
+    body: JSON.stringify(payload),
+  });
+}

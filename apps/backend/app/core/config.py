@@ -44,9 +44,10 @@ class Settings(BaseSettings):
     TRIAL_72H_BROWSER_AUDIO_SECONDS: int = 600  # 10 min free Web Speech API preview
     TRIAL_72H_WHISPER_SECONDS: int = 180  # 3 min optional verified Whisper preview
 
-    # Payment Gateways & Admin Analytics
+    # Payment Gateways, Telegram Companion & Admin Analytics
     ZARINPAL_MERCHANT_ID: str = ""
     ZARINPAL_SANDBOX: bool = True
+    TELEGRAM_BOT_TOKEN: str = ""
     FRONTEND_BASE_URL: str = "http://localhost:3000"
     ADMIN_API_KEY: str = "veloa-dev-admin-key"
 

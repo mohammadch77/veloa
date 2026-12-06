@@ -67,8 +67,12 @@ class ArvanCloudRouter:
     """
 
     def __init__(self) -> None:
-        self.settings = get_settings()
         self._client: AsyncOpenAI | None = None
+        self._client_sig: tuple[str, str, str] | None = None
+
+    @property
+    def settings(self):
+        return get_settings()
 
     def resolve_model(self, task: ModelTask, model_tier: str = "economic") -> str:
         tier = model_tier.lower()
@@ -94,16 +98,19 @@ class ArvanCloudRouter:
         return mapping[task]
 
     def _get_client(self) -> AsyncOpenAI:
-        if self._client is None:
+        s = self.settings
+        sig = (s.ARVAN_BASE_URL, s.ARVAN_API_KEY, s.ARVAN_AUTH_PREFIX)
+        if self._client is None or self._client_sig != sig:
             headers: dict[str, str] = {}
-            if self.settings.ARVAN_AUTH_PREFIX and self.settings.ARVAN_API_KEY:
-                headers["Authorization"] = f"{self.settings.ARVAN_AUTH_PREFIX} {self.settings.ARVAN_API_KEY}"
+            if s.ARVAN_AUTH_PREFIX and s.ARVAN_API_KEY:
+                headers["Authorization"] = f"{s.ARVAN_AUTH_PREFIX} {s.ARVAN_API_KEY}"
             self._client = AsyncOpenAI(
-                api_key=self.settings.ARVAN_API_KEY or "dry-run-key",
-                base_url=self.settings.ARVAN_BASE_URL,
+                api_key=s.ARVAN_API_KEY or "dry-run-key",
+                base_url=s.ARVAN_BASE_URL,
                 default_headers=headers or None,
                 timeout=30.0,
             )
+            self._client_sig = sig
         return self._client
 
     async def complete_chat(
