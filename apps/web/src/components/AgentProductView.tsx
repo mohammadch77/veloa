@@ -11,6 +11,7 @@ import { Navbar } from "@/components/Navbar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PlatformLogoMark } from "@/components/PlatformLogos";
 import { CodehagenPricing } from "@/components/CodehagenPricing";
+import { RadialModulesGallery } from "@/components/RadialModulesGallery";
 import { VELOA_AGENTS, type VeloaAgentProduct } from "@/lib/agents-catalog";
 
 export function AgentProductView({ agent }: { agent: VeloaAgentProduct }) {
@@ -133,50 +134,16 @@ export function AgentProductView({ agent }: { agent: VeloaAgentProduct }) {
         </div>
       </section>
 
-      {/* 4 Core Modules Breakdown */}
-      <section className="border-t border-purple-300/10 py-16 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/25 bg-purple-500/10 px-4 py-1 text-xs font-extrabold text-[#d7b8ff]">
-              <Sparkles className="h-3.5 w-3.5" />
-              معماری ۴ ماژوله {agent.shortTitle}
-            </span>
-            <h2 className="mt-4 text-2xl font-black text-white sm:text-4xl">
-              هر ماژول دقیقاً یکی از گلوگاه‌های رشد در {agent.platform} را حل
-              می‌کند
-            </h2>
-          </div>
+      {/* 4 Core Modules Breakdown — Radial Scroll Gallery (@iamsatish4564) */}
+      <section className="border-t border-purple-300/10 py-14 sm:py-20">
+        <RadialModulesGallery agent={agent} />
 
-          <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
-            {agent.modules.map((mod) => (
-              <div
-                key={mod.code}
-                className="veloa-card flex flex-col justify-between rounded-[28px] p-6 sm:p-7"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full border border-purple-400/30 bg-purple-500/15 px-3 py-1 text-xs font-extrabold text-[#e2b6ff]">
-                      {mod.code}
-                    </span>
-                    <span className="rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-300">
-                      {mod.metric}
-                    </span>
-                  </div>
-                  <h3 className="mt-4 text-lg font-extrabold text-white">
-                    {mod.title}
-                  </h3>
-                  <p className="mt-2.5 text-xs leading-7 text-[#c7bdd2] sm:text-sm">
-                    {mod.desc}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Core Capabilities Checklist */}
-          <div className="veloa-card mt-8 rounded-[28px] p-6 sm:p-8">
-            <div className="text-sm font-extrabold text-[#e2b6ff]">
-              چرا این ایجنت با ابزارهای عمومی هوش مصنوعی فرق دارد؟
+        {/* Core Capabilities Checklist */}
+        <div className="mx-auto mt-10 max-w-5xl px-4 sm:px-6 lg:px-8">
+          <div className="veloa-card rounded-[28px] p-6 sm:p-8">
+            <div className="flex items-center gap-2 text-sm font-extrabold text-[#e2b6ff]">
+              <Sparkles className="h-4 w-4" />
+              <span>چرا این ایجنت با ابزارهای عمومی هوش مصنوعی فرق دارد؟</span>
             </div>
             <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               {agent.capabilities.map((cap) => (
