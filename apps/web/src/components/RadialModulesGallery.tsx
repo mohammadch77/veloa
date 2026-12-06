@@ -133,12 +133,12 @@ export function RadialModulesGallery({ agent }: RadialModulesGalleryProps) {
         {/* ============================================================ */}
         <div
           dir="ltr"
-          className="relative mx-auto mt-6 h-[270px] w-full max-w-5xl overflow-hidden sm:h-[340px]"
+          className="relative mx-auto mt-6 h-[290px] w-full max-w-5xl overflow-hidden sm:h-[360px]"
           style={{
             maskImage:
-              "linear-gradient(to top, transparent 0%, rgba(0,0,0,0.85) 26%, black 100%)",
+              "linear-gradient(to top, transparent 0%, rgba(0,0,0,0.92) 22%, black 100%)",
             WebkitMaskImage:
-              "linear-gradient(to top, transparent 0%, rgba(0,0,0,0.85) 26%, black 100%)",
+              "linear-gradient(to top, transparent 0%, rgba(0,0,0,0.92) 22%, black 100%)",
           }}
         >
           {/* Ambient Top Spotlight behind Center Card */}
@@ -155,7 +155,7 @@ export function RadialModulesGallery({ agent }: RadialModulesGalleryProps) {
             style={{
               width: `${radius * 2}px`,
               height: `${radius * 2}px`,
-              bottom: `${-radius + (isMobile ? 120 : 165)}px`,
+              top: `${isMobile ? 128 : 168}px`,
               transform: `translateX(-50%) rotate(${wheelAngle}deg)`,
               transition: scrollDriven
                 ? "transform 160ms linear"
