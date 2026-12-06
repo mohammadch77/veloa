@@ -58,8 +58,19 @@ export interface OnboardingPayload {
   existing_bio?: string;
 }
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000/api/v1";
+function resolveApiBase(): string {
+  if (process.env.NEXT_PUBLIC_API_BASE_URL) {
+    return process.env.NEXT_PUBLIC_API_BASE_URL;
+  }
+  if (typeof window !== "undefined") {
+    const isLocalDev =
+      (window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1") &&
+      window.location.port === "3000";
+    return isLocalDev ? "http://localhost:8000/api/v1" : "/api/v1";
+  }
+  return "/api/v1";
+}
 
 const TOKEN_KEY = "veloa_access_token";
 
@@ -82,7 +93,7 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  const res = await fetch(`${resolveApiBase()}${path}`, { ...init, headers });
   if (!res.ok) {
     const errBody = await res.json().catch(() => ({ detail: res.statusText }));
     throw new Error(errBody.detail || `API Error ${res.status}`);
