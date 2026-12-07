@@ -36,6 +36,158 @@ const TARGET_LANGUAGES = [
   { code: "ar", label: "عربی (Arabic)" },
 ];
 
+interface TimezoneOption {
+  value: string;
+  label: string;
+}
+
+interface CountryEnumItem {
+  value: string;
+  label: string;
+  timezones: TimezoneOption[];
+}
+
+const COUNTRY_TIMEZONE_ENUM: CountryEnumItem[] = [
+  {
+    value: "Iran",
+    label: "ایران (Iran)",
+    timezones: [{ value: "Asia/Tehran", label: "Asia/Tehran (UTC+03:30)" }],
+  },
+  {
+    value: "Germany",
+    label: "آلمان (Germany)",
+    timezones: [{ value: "Europe/Berlin", label: "Europe/Berlin (UTC+01:00 / +02:00)" }],
+  },
+  {
+    value: "Turkey",
+    label: "ترکیه (Turkey)",
+    timezones: [{ value: "Europe/Istanbul", label: "Europe/Istanbul (UTC+03:00)" }],
+  },
+  {
+    value: "UAE",
+    label: "امارات (UAE)",
+    timezones: [{ value: "Asia/Dubai", label: "Asia/Dubai (UTC+04:00)" }],
+  },
+  {
+    value: "Canada",
+    label: "کانادا (Canada)",
+    timezones: [
+      { value: "America/Toronto", label: "America/Toronto — Eastern (UTC-05:00)" },
+      { value: "America/Vancouver", label: "America/Vancouver — Pacific (UTC-08:00)" },
+      { value: "America/Edmonton", label: "America/Edmonton — Mountain (UTC-07:00)" },
+      { value: "America/Winnipeg", label: "America/Winnipeg — Central (UTC-06:00)" },
+      { value: "America/Halifax", label: "America/Halifax — Atlantic (UTC-04:00)" },
+    ],
+  },
+  {
+    value: "United States",
+    label: "آمریکا (United States)",
+    timezones: [
+      { value: "America/New_York", label: "America/New_York — Eastern (UTC-05:00)" },
+      { value: "America/Chicago", label: "America/Chicago — Central (UTC-06:00)" },
+      { value: "America/Denver", label: "America/Denver — Mountain (UTC-07:00)" },
+      { value: "America/Los_Angeles", label: "America/Los_Angeles — Pacific (UTC-08:00)" },
+    ],
+  },
+  {
+    value: "United Kingdom",
+    label: "انگلستان (United Kingdom)",
+    timezones: [{ value: "Europe/London", label: "Europe/London (UTC+00:00 / +01:00)" }],
+  },
+  {
+    value: "France",
+    label: "فرانسه (France)",
+    timezones: [{ value: "Europe/Paris", label: "Europe/Paris (UTC+01:00 / +02:00)" }],
+  },
+  {
+    value: "Spain",
+    label: "اسپانیا (Spain)",
+    timezones: [{ value: "Europe/Madrid", label: "Europe/Madrid (UTC+01:00 / +02:00)" }],
+  },
+  {
+    value: "Italy",
+    label: "ایتالیا (Italy)",
+    timezones: [{ value: "Europe/Rome", label: "Europe/Rome (UTC+01:00 / +02:00)" }],
+  },
+  {
+    value: "Netherlands",
+    label: "هلند (Netherlands)",
+    timezones: [{ value: "Europe/Amsterdam", label: "Europe/Amsterdam (UTC+01:00)" }],
+  },
+  {
+    value: "Austria",
+    label: "اتریش (Austria)",
+    timezones: [{ value: "Europe/Vienna", label: "Europe/Vienna (UTC+01:00)" }],
+  },
+  {
+    value: "Switzerland",
+    label: "سوئیس (Switzerland)",
+    timezones: [{ value: "Europe/Zurich", label: "Europe/Zurich (UTC+01:00)" }],
+  },
+  {
+    value: "Sweden",
+    label: "سوئد (Sweden)",
+    timezones: [{ value: "Europe/Stockholm", label: "Europe/Stockholm (UTC+01:00)" }],
+  },
+  {
+    value: "Australia",
+    label: "استرالیا (Australia)",
+    timezones: [
+      { value: "Australia/Sydney", label: "Australia/Sydney (UTC+10:00 / +11:00)" },
+      { value: "Australia/Melbourne", label: "Australia/Melbourne (UTC+10:00)" },
+      { value: "Australia/Perth", label: "Australia/Perth (UTC+08:00)" },
+    ],
+  },
+  {
+    value: "Oman",
+    label: "عمان (Oman)",
+    timezones: [{ value: "Asia/Muscat", label: "Asia/Muscat (UTC+04:00)" }],
+  },
+  {
+    value: "Qatar",
+    label: "قطر (Qatar)",
+    timezones: [{ value: "Asia/Qatar", label: "Asia/Qatar (UTC+03:00)" }],
+  },
+  {
+    value: "Georgia",
+    label: "گرجستان (Georgia)",
+    timezones: [{ value: "Asia/Tbilisi", label: "Asia/Tbilisi (UTC+04:00)" }],
+  },
+  {
+    value: "Armenia",
+    label: "ارمنستان (Armenia)",
+    timezones: [{ value: "Asia/Yerevan", label: "Asia/Yerevan (UTC+04:00)" }],
+  },
+  {
+    value: "Malaysia",
+    label: "مالزی (Malaysia)",
+    timezones: [{ value: "Asia/Kuala_Lumpur", label: "Asia/Kuala_Lumpur (UTC+08:00)" }],
+  },
+  {
+    value: "Russia",
+    label: "روسیه (Russia)",
+    timezones: [{ value: "Europe/Moscow", label: "Europe/Moscow (UTC+03:00)" }],
+  },
+  {
+    value: "Other",
+    label: "سایر کشورها (Other)",
+    timezones: [
+      { value: "UTC", label: "UTC (UTC+00:00)" },
+      { value: "Europe/London", label: "Europe/London (UTC+00:00)" },
+      { value: "Europe/Berlin", label: "Europe/Berlin (UTC+01:00)" },
+      { value: "Asia/Tehran", label: "Asia/Tehran (UTC+03:30)" },
+      { value: "Asia/Dubai", label: "Asia/Dubai (UTC+04:00)" },
+      { value: "America/New_York", label: "America/New_York (UTC-05:00)" },
+    ],
+  },
+];
+
+const ALL_TIMEZONES: TimezoneOption[] = Array.from(
+  new Map(
+    COUNTRY_TIMEZONE_ENUM.flatMap((c) => c.timezones).map((tz) => [tz.value, tz])
+  ).values()
+);
+
 const AUDIENCE_OPTIONS = [
   "بزرگسالان شاغل",
   "متقاضیان مهاجرت و ویزا",
@@ -405,7 +557,7 @@ export default function PreplyOnboardingPage() {
               {/* ================= STEP 1: LANGUAGE, REGION & LIVE SCAN ================= */}
               {step === 1 && (
                 <div className="veloa-fade-up space-y-4">
-                  <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
                         زبانی که تدریس می‌کنید
@@ -437,28 +589,92 @@ export default function PreplyOnboardingPage() {
                         <option value="ar" className="bg-[#140e22]">عربی</option>
                         <option value="tr" className="bg-[#140e22]">ترکی</option>
                         <option value="de" className="bg-[#140e22]">آلمانی</option>
+                        <option value="fr" className="bg-[#140e22]">فرانسوی</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Linked Country & Timezone Enum Dropdowns */}
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
+                        کشور محل سکونت
+                      </label>
+                      <select
+                        value={regionCountry}
+                        onChange={(e) => {
+                          const nextCountry = e.target.value;
+                          setRegionCountry(nextCountry);
+                          const match = COUNTRY_TIMEZONE_ENUM.find(
+                            (c) => c.value === nextCountry
+                          );
+                          if (match && match.timezones.length > 0) {
+                            setTimezone(match.timezones[0].value);
+                          }
+                        }}
+                        className="veloa-input h-11 w-full rounded-xl px-3 text-sm"
+                      >
+                        {COUNTRY_TIMEZONE_ENUM.map((c) => (
+                          <option key={c.value} value={c.value} className="bg-[#140e22]">
+                            {c.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
 
                     <div>
                       <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                        کشور محل سکونت و تایم‌زون
+                        تایم‌زون (منطقه زمانی)
                       </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <input
-                          value={regionCountry}
-                          onChange={(e) => setRegionCountry(e.target.value)}
-                          placeholder="Iran"
-                          className="veloa-input h-11 w-full rounded-xl px-3 text-xs"
-                        />
-                        <input
-                          dir="ltr"
-                          value={timezone}
-                          onChange={(e) => setTimezone(e.target.value)}
-                          placeholder="Asia/Tehran"
-                          className="veloa-input h-11 w-full rounded-xl px-2.5 text-left text-xs"
-                        />
-                      </div>
+                      {(() => {
+                        const selectedCountry = COUNTRY_TIMEZONE_ENUM.find(
+                          (c) => c.value === regionCountry
+                        );
+                        const primaryTzs = selectedCountry?.timezones ?? [];
+                        const primarySet = new Set(primaryTzs.map((t) => t.value));
+                        const otherTzs = ALL_TIMEZONES.filter(
+                          (t) => !primarySet.has(t.value)
+                        );
+                        return (
+                          <select
+                            dir="ltr"
+                            value={timezone}
+                            onChange={(e) => setTimezone(e.target.value)}
+                            className="veloa-input h-11 w-full rounded-xl px-3 text-left text-xs"
+                          >
+                            {primaryTzs.length > 0 && (
+                              <optgroup
+                                label={`تایم‌زون‌های ${selectedCountry?.label ?? regionCountry}`}
+                                className="bg-[#140e22] text-[#e2b6ff]"
+                              >
+                                {primaryTzs.map((tz) => (
+                                  <option
+                                    key={tz.value}
+                                    value={tz.value}
+                                    className="bg-[#140e22] text-white"
+                                  >
+                                    {tz.label}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
+                            <optgroup
+                              label="سایر تایم‌زون‌های جهانی"
+                              className="bg-[#140e22] text-[#aea4b4]"
+                            >
+                              {otherTzs.map((tz) => (
+                                <option
+                                  key={tz.value}
+                                  value={tz.value}
+                                  className="bg-[#140e22] text-white"
+                                >
+                                  {tz.label}
+                                </option>
+                              ))}
+                            </optgroup>
+                          </select>
+                        );
+                      })()}
                     </div>
                   </div>
 
