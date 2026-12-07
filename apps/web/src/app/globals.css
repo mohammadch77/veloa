@@ -47,11 +47,28 @@
 
 html,
 body {
+  width: 100%;
+  max-width: 100%;
   background-color: #08060c;
   color: #f9f7fa;
   font-family: "Vazirmatn", Tahoma, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+
+input,
+select,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Prevent iOS/Android mobile auto-zoom wobble when tapping form inputs */
+@media (max-width: 640px) {
+  .veloa-input {
+    font-size: 16px !important;
+  }
 }
 
 .tabular-nums {

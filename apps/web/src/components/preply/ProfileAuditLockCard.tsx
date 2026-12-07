@@ -219,18 +219,18 @@ function SectionRefineDrawer({
               e.preventDefault();
               void sendPrompt(instruction);
             }}
-            className="mt-3 flex gap-2"
+            className="mt-3 flex flex-col gap-2 sm:flex-row"
           >
             <input
               value={instruction}
               onChange={(e) => setInstruction(e.target.value)}
               placeholder="مثلاً: اضافه کن ۵ سال سابقه آموزش برای مصاحبه سفارت دارم و لحنش گرم‌تر باشه..."
-              className="veloa-input flex-1 rounded-xl px-3.5 py-2.5 text-xs"
+              className="veloa-input min-w-0 flex-1 rounded-xl px-3.5 py-2.5 text-xs"
             />
             <button
               type="submit"
               disabled={loading || !instruction.trim()}
-              className="veloa-btn-glow inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold disabled:opacity-50"
+              className="veloa-btn-glow inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
               {loading ? "در حال بازنویسی..." : "اعمال"}

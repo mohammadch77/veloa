@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   Globe2,
+  Languages,
   Link2,
+  Plus,
   Radar,
   Sparkles,
   UserCheck,
+  X,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { PreplyAppNav } from "@/components/preply/PreplyAppNav";
@@ -36,6 +39,30 @@ const TARGET_LANGUAGES = [
   { code: "ar", label: "عربی (Arabic)" },
 ];
 
+const SPOKEN_LANGUAGE_ENUM = [
+  { value: "Persian", label: "فارسی (Persian)" },
+  { value: "English", label: "انگلیسی (English)" },
+  { value: "German", label: "آلمانی (German)" },
+  { value: "French", label: "فرانسوی (French)" },
+  { value: "Turkish", label: "ترکی (Turkish)" },
+  { value: "Arabic", label: "عربی (Arabic)" },
+  { value: "Spanish", label: "اسپانیایی (Spanish)" },
+  { value: "Italian", label: "ایتالیایی (Italian)" },
+  { value: "Russian", label: "روسی (Russian)" },
+  { value: "Chinese", label: "چینی (Chinese)" },
+  { value: "Korean", label: "کره‌ای (Korean)" },
+  { value: "Japanese", label: "ژاپنی (Japanese)" },
+];
+
+const SPOKEN_LEVEL_ENUM = [
+  { value: "Native", label: "Native (مادری)" },
+  { value: "C2", label: "C2 (تسلط کامل)" },
+  { value: "C1", label: "C1 (پیشرفته)" },
+  { value: "B2", label: "B2 (متوسط رو به بالا)" },
+  { value: "B1", label: "B1 (متوسط)" },
+  { value: "A2", label: "A2 (پایه)" },
+];
+
 interface TimezoneOption {
   value: string;
   label: string;
@@ -56,7 +83,7 @@ const COUNTRY_TIMEZONE_ENUM: CountryEnumItem[] = [
   {
     value: "Germany",
     label: "آلمان (Germany)",
-    timezones: [{ value: "Europe/Berlin", label: "Europe/Berlin (UTC+01:00 / +02:00)" }],
+    timezones: [{ value: "Europe/Berlin", label: "Europe/Berlin (UTC+01:00)" }],
   },
   {
     value: "Turkey",
@@ -72,42 +99,42 @@ const COUNTRY_TIMEZONE_ENUM: CountryEnumItem[] = [
     value: "Canada",
     label: "کانادا (Canada)",
     timezones: [
-      { value: "America/Toronto", label: "America/Toronto — Eastern (UTC-05:00)" },
-      { value: "America/Vancouver", label: "America/Vancouver — Pacific (UTC-08:00)" },
-      { value: "America/Edmonton", label: "America/Edmonton — Mountain (UTC-07:00)" },
-      { value: "America/Winnipeg", label: "America/Winnipeg — Central (UTC-06:00)" },
-      { value: "America/Halifax", label: "America/Halifax — Atlantic (UTC-04:00)" },
+      { value: "America/Toronto", label: "America/Toronto (UTC-05:00)" },
+      { value: "America/Vancouver", label: "America/Vancouver (UTC-08:00)" },
+      { value: "America/Edmonton", label: "America/Edmonton (UTC-07:00)" },
+      { value: "America/Winnipeg", label: "America/Winnipeg (UTC-06:00)" },
+      { value: "America/Halifax", label: "America/Halifax (UTC-04:00)" },
     ],
   },
   {
     value: "United States",
     label: "آمریکا (United States)",
     timezones: [
-      { value: "America/New_York", label: "America/New_York — Eastern (UTC-05:00)" },
-      { value: "America/Chicago", label: "America/Chicago — Central (UTC-06:00)" },
-      { value: "America/Denver", label: "America/Denver — Mountain (UTC-07:00)" },
-      { value: "America/Los_Angeles", label: "America/Los_Angeles — Pacific (UTC-08:00)" },
+      { value: "America/New_York", label: "America/New_York (UTC-05:00)" },
+      { value: "America/Chicago", label: "America/Chicago (UTC-06:00)" },
+      { value: "America/Denver", label: "America/Denver (UTC-07:00)" },
+      { value: "America/Los_Angeles", label: "America/Los_Angeles (UTC-08:00)" },
     ],
   },
   {
     value: "United Kingdom",
-    label: "انگلستان (United Kingdom)",
-    timezones: [{ value: "Europe/London", label: "Europe/London (UTC+00:00 / +01:00)" }],
+    label: "انگلستان (UK)",
+    timezones: [{ value: "Europe/London", label: "Europe/London (UTC+00:00)" }],
   },
   {
     value: "France",
     label: "فرانسه (France)",
-    timezones: [{ value: "Europe/Paris", label: "Europe/Paris (UTC+01:00 / +02:00)" }],
+    timezones: [{ value: "Europe/Paris", label: "Europe/Paris (UTC+01:00)" }],
   },
   {
     value: "Spain",
     label: "اسپانیا (Spain)",
-    timezones: [{ value: "Europe/Madrid", label: "Europe/Madrid (UTC+01:00 / +02:00)" }],
+    timezones: [{ value: "Europe/Madrid", label: "Europe/Madrid (UTC+01:00)" }],
   },
   {
     value: "Italy",
     label: "ایتالیا (Italy)",
-    timezones: [{ value: "Europe/Rome", label: "Europe/Rome (UTC+01:00 / +02:00)" }],
+    timezones: [{ value: "Europe/Rome", label: "Europe/Rome (UTC+01:00)" }],
   },
   {
     value: "Netherlands",
@@ -133,7 +160,7 @@ const COUNTRY_TIMEZONE_ENUM: CountryEnumItem[] = [
     value: "Australia",
     label: "استرالیا (Australia)",
     timezones: [
-      { value: "Australia/Sydney", label: "Australia/Sydney (UTC+10:00 / +11:00)" },
+      { value: "Australia/Sydney", label: "Australia/Sydney (UTC+10:00)" },
       { value: "Australia/Melbourne", label: "Australia/Melbourne (UTC+10:00)" },
       { value: "Australia/Perth", label: "Australia/Perth (UTC+08:00)" },
     ],
@@ -222,6 +249,9 @@ const TONE_OPTIONS = [
 ];
 
 export default function PreplyOnboardingPage() {
+  const formTopRef = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
   const [isAuthed, setIsAuthed] = useState<boolean>(false);
   const [phone, setPhone] = useState("+989037520485");
   const [fullName, setFullName] = useState("مهدیه هادی تقی");
@@ -231,9 +261,17 @@ export default function PreplyOnboardingPage() {
 
   // Guided 3-step interview state
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [targetLang, setTargetLang] = useState("en");
+  const [targetLang, setTargetLang] = useState("de");
   const [nativeLang, setNativeLang] = useState("fa");
-  const [alsoSpeaks, setAlsoSpeaks] = useState("Persian (Native), English (C1)");
+  const [spokenLanguages, setSpokenLanguages] = useState<
+    { lang: string; level: string }[]
+  >([
+    { lang: "Persian", level: "Native" },
+    { lang: "English", level: "C1" },
+  ]);
+  const [draftSpokenLang, setDraftSpokenLang] = useState("German");
+  const [draftSpokenLevel, setDraftSpokenLevel] = useState("C1");
+
   const [regionCountry, setRegionCountry] = useState("Iran");
   const [timezone, setTimezone] = useState("Asia/Tehran");
   const [isNative, setIsNative] = useState(false);
@@ -266,7 +304,9 @@ export default function PreplyOnboardingPage() {
 
   // Live Preply market scan preview + generation state
   const [scanningMarket, setScanningMarket] = useState(false);
-  const [previewMarket, setPreviewMarket] = useState<LiveMarketSnapshotOut | null>(null);
+  const [previewMarket, setPreviewMarket] = useState<LiveMarketSnapshotOut | null>(
+    null
+  );
   const [loading, setLoading] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -295,6 +335,14 @@ export default function PreplyOnboardingPage() {
     }
   }, []);
 
+  const goToStep = (next: 1 | 2 | 3) => {
+    setStep(next);
+    if (formTopRef.current) {
+      const top = formTopRef.current.getBoundingClientRect().top + window.scrollY - 76;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    }
+  };
+
   const toggleMulti = (
     list: string[],
     setter: (v: string[]) => void,
@@ -305,6 +353,24 @@ export default function PreplyOnboardingPage() {
     } else {
       setter([...list, item]);
     }
+  };
+
+  const addSpokenLanguage = () => {
+    setSpokenLanguages((prev) => {
+      const exists = prev.find((x) => x.lang === draftSpokenLang);
+      if (exists) {
+        return prev.map((x) =>
+          x.lang === draftSpokenLang ? { ...x, level: draftSpokenLevel } : x
+        );
+      }
+      return [...prev, { lang: draftSpokenLang, level: draftSpokenLevel }];
+    });
+  };
+
+  const removeSpokenLanguage = (lang: string) => {
+    setSpokenLanguages((prev) =>
+      prev.length > 1 ? prev.filter((x) => x.lang !== lang) : prev
+    );
   };
 
   const handleRequestOtp = async () => {
@@ -354,7 +420,9 @@ export default function PreplyOnboardingPage() {
       });
       setPreviewMarket(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "خطا در بررسی زنده سایت Preply");
+      setError(
+        err instanceof Error ? err.message : "خطا در بررسی زنده سایت Preply"
+      );
     } finally {
       setScanningMarket(false);
     }
@@ -365,12 +433,6 @@ export default function PreplyOnboardingPage() {
     setError(null);
     setLoading(true);
     try {
-      const parsedSpoken = alsoSpeaks
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .map((entry) => ({ lang: entry, level: "fluent" }));
-
       const parsedCerts = certificationsText
         .split(/[،,]/)
         .map((c) => c.trim())
@@ -379,9 +441,7 @@ export default function PreplyOnboardingPage() {
       await savePreplyOnboarding({
         target_language: targetLang,
         native_language: nativeLang,
-        spoken_languages: parsedSpoken.length
-          ? parsedSpoken
-          : [{ lang: nativeLang, level: "native" }],
+        spoken_languages: spokenLanguages,
         region_country: regionCountry,
         timezone,
         is_native_speaker: isNative,
@@ -409,6 +469,9 @@ export default function PreplyOnboardingPage() {
       });
       setDraft(generated);
       if (generated.live_market) setPreviewMarket(generated.live_market);
+      setTimeout(() => {
+        resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 120);
     } catch (err) {
       setError(err instanceof Error ? err.message : "خطا در تولید پروفایل");
     } finally {
@@ -429,34 +492,107 @@ export default function PreplyOnboardingPage() {
     }
   };
 
+  // Compute live readiness percentage so tutor sees quality boost
+  const readinessPct = Math.min(
+    100,
+    35 +
+      (spokenLanguages.length >= 2 ? 10 : 5) +
+      (specialties.length >= 2 ? 15 : 5) +
+      (certificationsText.trim().length > 2 ? 10 : 0) +
+      (methodology.trim().length > 15 ? 15 : 0) +
+      (experience.trim().length > 15 ? 8 : 0) +
+      (uniqueStoryHook.trim().length > 15 ? 7 : 0)
+  );
+
+  const selectedTargetLabel =
+    TARGET_LANGUAGES.find((l) => l.code === targetLang)?.label ?? targetLang;
+  const selectedCountryItem = COUNTRY_TIMEZONE_ENUM.find(
+    (c) => c.value === regionCountry
+  );
+  const primaryTzs = selectedCountryItem?.timezones ?? [];
+  const primaryTzSet = new Set(primaryTzs.map((t) => t.value));
+  const otherTzs = ALL_TIMEZONES.filter((t) => !primaryTzSet.has(t.value));
+
   return (
-    <div className="min-h-screen bg-[#08060c] pb-24 text-[#f9f7fa] md:pb-12">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#08060c] pb-28 text-[#f9f7fa] md:pb-14">
       <Navbar />
       <PreplyAppNav active="profile" />
 
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mb-8 text-center">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/30 bg-purple-500/15 px-3.5 py-1 text-xs font-extrabold text-[#e2b6ff]">
+      {/* Sticky Progress Stepper (Stays rock-solid under Navbar when authed!) */}
+      {isAuthed && (
+        <div className="sticky top-[61px] z-30 border-b border-purple-300/15 bg-[#0a0612]/92 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
+            <div className="grid flex-1 grid-cols-3 gap-1.5 sm:gap-2">
+              {[
+                { id: 1 as const, short: "۱. پایه و بازار", full: "۱. زبان، ریجن و اسکن Preply", icon: Globe2 },
+                { id: 2 as const, short: "۲. مصاحبه تخصصی", full: "۲. مصاحبه تخصصی و متد", icon: UserCheck },
+                { id: 3 as const, short: "۳. داستان و ساخت", full: "۳. داستان شما و تولید AI", icon: Sparkles },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const active = step === tab.id;
+                const done = step > tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => goToStep(tab.id)}
+                    className={`flex min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-[11px] font-extrabold transition sm:rounded-full sm:px-4 sm:text-xs ${
+                      active
+                        ? "border-purple-400/75 bg-purple-500/25 text-white shadow-[0_0_18px_rgba(168,85,247,0.3)]"
+                        : done
+                        ? "border-emerald-400/35 bg-emerald-500/12 text-emerald-200"
+                        : "border-purple-300/15 bg-[#120b20]/80 text-[#a99cb8] hover:text-white"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate sm:hidden">{tab.short}</span>
+                    <span className="hidden truncate sm:inline">{tab.full}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="hidden shrink-0 items-center gap-2 rounded-full border border-purple-300/20 bg-[#120b20] px-3 py-1.5 text-[11px] font-bold text-[#e2b6ff] lg:flex">
+              <span>کیفیت ورودی:</span>
+              <span className="tabular-nums text-emerald-300">{readinessPct}٪</span>
+            </div>
+          </div>
+          {/* Thin step progress bar */}
+          <div className="h-[2px] w-full bg-white/5">
+            <div
+              style={{ width: `${(step / 3) * 100}%` }}
+              className="h-full bg-gradient-to-l from-[#b267f0] to-[#34d399] transition-all duration-300"
+            />
+          </div>
+        </div>
+      )}
+
+      <main
+        ref={formTopRef}
+        className="mx-auto w-full max-w-6xl px-3.5 py-6 sm:px-6 sm:py-8 lg:px-8"
+      >
+        <div className="mb-6 text-center sm:mb-8">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/30 bg-purple-500/15 px-3 py-1 text-[11px] font-extrabold text-[#e2b6ff] sm:text-xs">
             <Sparkles className="h-3.5 w-3.5" />
             ماژول ۱ • استودیوی تخصصی بررسی زنده Preply و ساخت پروفایل
           </div>
-          <h1 className="veloa-gradient-text mt-3 text-2xl font-extrabold sm:text-4xl">
+          <h1 className="veloa-gradient-text mt-3 text-xl font-black leading-snug sm:text-3xl lg:text-4xl">
             مصاحبه تخصصی، اسکن زنده Preply و طراحی پروفایل اختصاصی
           </h1>
-          <p className="mt-2 text-xs text-[#aea4b4] sm:text-sm">
+          <p className="mx-auto mt-2 max-w-2xl text-xs leading-6 text-[#aea4b4] sm:text-sm">
             هرچه دقیق‌تر پاسخ دهید، ایجنت بازار واقعی Preply را بررسی کرده و متنی کاملاً منحصربه‌فرد می‌سازد؛ سپس هر بخش را با گفتگو و پرامپت اصلاح کنید.
           </p>
         </div>
 
         {error && (
-          <div className="mb-6 rounded-2xl border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-xs font-bold text-rose-200">
+          <div className="mb-5 rounded-2xl border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-xs font-bold text-rose-200">
             {error}
           </div>
         )}
 
         {/* Step 0: Mobile OTP Login */}
         {!isAuthed ? (
-          <div className="veloa-beam-border mx-auto max-w-2xl rounded-[28px] border border-purple-400/25 bg-[#120d1c] p-6 sm:p-8">
+          <div className="veloa-beam-border mx-auto max-w-xl rounded-[26px] border border-purple-400/25 bg-[#120d1c] p-5 sm:p-8">
             <h2 className="text-base font-extrabold text-white">
               ورود سریع با شماره موبایل
             </h2>
@@ -464,17 +600,17 @@ export default function PreplyOnboardingPage() {
               شماره موبایل خود را با کد کشور (`+98...`) یا با `09...` وارد کنید.
             </p>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div>
+              <div className="min-w-0">
                 <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
                   نام و نام خانوادگی
                 </label>
                 <input
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="veloa-input h-11 w-full rounded-xl px-3.5 text-sm"
+                  className="veloa-input h-12 w-full rounded-xl px-3.5 text-sm sm:h-11"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
                   شماره موبایل
                 </label>
@@ -482,7 +618,7 @@ export default function PreplyOnboardingPage() {
                   dir="ltr"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="veloa-input h-11 w-full rounded-xl px-3.5 text-left text-sm"
+                  className="veloa-input h-12 w-full rounded-xl px-3.5 text-left text-sm sm:h-11"
                 />
               </div>
             </div>
@@ -492,7 +628,7 @@ export default function PreplyOnboardingPage() {
                 type="button"
                 disabled={loading}
                 onClick={handleRequestOtp}
-                className="veloa-btn-glow mt-5 rounded-full px-7 py-3 text-sm font-extrabold text-white"
+                className="veloa-btn-glow mt-5 w-full rounded-full px-7 py-3 text-sm font-extrabold text-white sm:w-auto"
               >
                 {loading ? "در حال ارسال..." : "دریافت کد تایید"}
               </button>
@@ -503,19 +639,19 @@ export default function PreplyOnboardingPage() {
                     کد تایید محیط تست (OTP): <span dir="ltr">{devOtpHint}</span>
                   </div>
                 )}
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row">
                   <input
                     dir="ltr"
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value)}
                     placeholder="کد ۶ رقمی"
-                    className="veloa-input h-11 w-48 rounded-xl px-3.5 text-center text-sm tracking-widest"
+                    className="veloa-input h-12 w-full rounded-xl px-3.5 text-center text-sm tracking-widest sm:h-11 sm:w-48"
                   />
                   <button
                     type="button"
                     disabled={loading}
                     onClick={handleVerifyOtp}
-                    className="veloa-btn-glow rounded-full px-7 py-2.5 text-sm font-extrabold text-white"
+                    className="veloa-btn-glow w-full rounded-full px-7 py-3 text-sm font-extrabold text-white sm:w-auto sm:py-2.5"
                   >
                     {loading ? "بررسی..." : "تایید و ورود به استودیو"}
                   </button>
@@ -525,144 +661,105 @@ export default function PreplyOnboardingPage() {
           </div>
         ) : (
           <div className="space-y-8">
-            {/* Deep 3-Step Tutor Interview Form */}
-            <form onSubmit={handleGenerate} className="veloa-card rounded-[28px] p-5 sm:p-7">
-              {/* Step Selector Pills */}
-              <div className="mb-6 grid grid-cols-3 gap-2">
-                {[
-                  { id: 1 as const, label: "۱. زبان، ریجن و اسکن Preply", icon: Globe2 },
-                  { id: 2 as const, label: "۲. مصاحبه تخصصی و متد", icon: UserCheck },
-                  { id: 3 as const, label: "۳. داستان شما و تولید AI", icon: Sparkles },
-                ].map((tab) => {
-                  const Icon = tab.icon;
-                  const active = step === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setStep(tab.id)}
-                      className={`flex items-center justify-center gap-1.5 rounded-2xl border px-3 py-2.5 text-[11px] font-extrabold transition sm:text-xs ${
-                        active
-                          ? "border-purple-400/70 bg-purple-500/25 text-white shadow-[0_0_20px_rgba(168,85,247,0.3)]"
-                          : "border-purple-300/15 bg-[#0b0714]/80 text-[#a99cb8] hover:text-white"
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{tab.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* ================= STEP 1: LANGUAGE, REGION & LIVE SCAN ================= */}
-              {step === 1 && (
-                <div className="veloa-fade-up space-y-4">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                        زبانی که تدریس می‌کنید
-                      </label>
-                      <select
-                        value={targetLang}
-                        onChange={(e) => setTargetLang(e.target.value)}
-                        className="veloa-input h-11 w-full rounded-xl px-3 text-sm"
-                      >
-                        {TARGET_LANGUAGES.map((l) => (
-                          <option key={l.code} value={l.code} className="bg-[#140e22]">
-                            {l.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                        زبان مادری شما
-                      </label>
-                      <select
-                        value={nativeLang}
-                        onChange={(e) => setNativeLang(e.target.value)}
-                        className="veloa-input h-11 w-full rounded-xl px-3 text-sm"
-                      >
-                        <option value="fa" className="bg-[#140e22]">فارسی</option>
-                        <option value="en" className="bg-[#140e22]">انگلیسی</option>
-                        <option value="ar" className="bg-[#140e22]">عربی</option>
-                        <option value="tr" className="bg-[#140e22]">ترکی</option>
-                        <option value="de" className="bg-[#140e22]">آلمانی</option>
-                        <option value="fr" className="bg-[#140e22]">فرانسوی</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Linked Country & Timezone Enum Dropdowns */}
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                        کشور محل سکونت
-                      </label>
-                      <select
-                        value={regionCountry}
-                        onChange={(e) => {
-                          const nextCountry = e.target.value;
-                          setRegionCountry(nextCountry);
-                          const match = COUNTRY_TIMEZONE_ENUM.find(
-                            (c) => c.value === nextCountry
-                          );
-                          if (match && match.timezones.length > 0) {
-                            setTimezone(match.timezones[0].value);
-                          }
-                        }}
-                        className="veloa-input h-11 w-full rounded-xl px-3 text-sm"
-                      >
-                        {COUNTRY_TIMEZONE_ENUM.map((c) => (
-                          <option key={c.value} value={c.value} className="bg-[#140e22]">
-                            {c.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                        تایم‌زون (منطقه زمانی)
-                      </label>
-                      {(() => {
-                        const selectedCountry = COUNTRY_TIMEZONE_ENUM.find(
-                          (c) => c.value === regionCountry
-                        );
-                        const primaryTzs = selectedCountry?.timezones ?? [];
-                        const primarySet = new Set(primaryTzs.map((t) => t.value));
-                        const otherTzs = ALL_TIMEZONES.filter(
-                          (t) => !primarySet.has(t.value)
-                        );
-                        return (
-                          <select
-                            dir="ltr"
-                            value={timezone}
-                            onChange={(e) => setTimezone(e.target.value)}
-                            className="veloa-input h-11 w-full rounded-xl px-3 text-left text-xs"
-                          >
-                            {primaryTzs.length > 0 && (
-                              <optgroup
-                                label={`تایم‌زون‌های ${selectedCountry?.label ?? regionCountry}`}
-                                className="bg-[#140e22] text-[#e2b6ff]"
-                              >
-                                {primaryTzs.map((tz) => (
-                                  <option
-                                    key={tz.value}
-                                    value={tz.value}
-                                    className="bg-[#140e22] text-white"
-                                  >
-                                    {tz.label}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            )}
-                            <optgroup
-                              label="سایر تایم‌زون‌های جهانی"
-                              className="bg-[#140e22] text-[#aea4b4]"
+            {/* Pro Responsive 2-Column Studio (Main Form + Sticky Live Summary Sidebar on Desktop) */}
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+              {/* Main Interview Card */}
+              <form
+                onSubmit={handleGenerate}
+                className="veloa-card min-w-0 rounded-[24px] p-4 sm:rounded-[28px] sm:p-6 lg:col-span-8"
+              >
+                {/* ================= STEP 1: LANGUAGE, REGION & LIVE SCAN ================= */}
+                {step === 1 && (
+                  <div className="space-y-5">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="min-w-0">
+                        <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
+                          زبانی که تدریس می‌کنید
+                        </label>
+                        <select
+                          value={targetLang}
+                          onChange={(e) => setTargetLang(e.target.value)}
+                          className="veloa-input h-12 w-full rounded-xl px-3 text-sm sm:h-11"
+                        >
+                          {TARGET_LANGUAGES.map((l) => (
+                            <option
+                              key={l.code}
+                              value={l.code}
+                              className="bg-[#140e22]"
                             >
-                              {otherTzs.map((tz) => (
+                              {l.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="min-w-0">
+                        <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
+                          زبان مادری شما
+                        </label>
+                        <select
+                          value={nativeLang}
+                          onChange={(e) => setNativeLang(e.target.value)}
+                          className="veloa-input h-12 w-full rounded-xl px-3 text-sm sm:h-11"
+                        >
+                          <option value="fa" className="bg-[#140e22]">فارسی</option>
+                          <option value="en" className="bg-[#140e22]">انگلیسی</option>
+                          <option value="ar" className="bg-[#140e22]">عربی</option>
+                          <option value="tr" className="bg-[#140e22]">ترکی</option>
+                          <option value="de" className="bg-[#140e22]">آلمانی</option>
+                          <option value="fr" className="bg-[#140e22]">فرانسوی</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Linked Country & Timezone Enum Dropdowns */}
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="min-w-0">
+                        <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
+                          کشور محل سکونت
+                        </label>
+                        <select
+                          value={regionCountry}
+                          onChange={(e) => {
+                            const nextCountry = e.target.value;
+                            setRegionCountry(nextCountry);
+                            const match = COUNTRY_TIMEZONE_ENUM.find(
+                              (c) => c.value === nextCountry
+                            );
+                            if (match && match.timezones.length > 0) {
+                              setTimezone(match.timezones[0].value);
+                            }
+                          }}
+                          className="veloa-input h-12 w-full rounded-xl px-3 text-sm sm:h-11"
+                        >
+                          {COUNTRY_TIMEZONE_ENUM.map((c) => (
+                            <option
+                              key={c.value}
+                              value={c.value}
+                              className="bg-[#140e22]"
+                            >
+                              {c.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="min-w-0">
+                        <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
+                          تایم‌زون (منطقه زمانی)
+                        </label>
+                        <select
+                          dir="ltr"
+                          value={timezone}
+                          onChange={(e) => setTimezone(e.target.value)}
+                          className="veloa-input h-12 w-full rounded-xl px-3 text-left text-xs sm:h-11"
+                        >
+                          {primaryTzs.length > 0 && (
+                            <optgroup
+                              label={`تایم‌زون‌های ${selectedCountryItem?.label ?? regionCountry}`}
+                              className="bg-[#140e22] text-[#e2b6ff]"
+                            >
+                              {primaryTzs.map((tz) => (
                                 <option
                                   key={tz.value}
                                   value={tz.value}
@@ -672,365 +769,589 @@ export default function PreplyOnboardingPage() {
                                 </option>
                               ))}
                             </optgroup>
-                          </select>
-                        );
-                      })()}
-                    </div>
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                        زبان‌های واسط (Also Speaks)
-                      </label>
-                      <input
-                        dir="ltr"
-                        value={alsoSpeaks}
-                        onChange={(e) => setAlsoSpeaks(e.target.value)}
-                        placeholder="Persian (Native), English (C1)"
-                        className="veloa-input h-11 w-full rounded-xl px-3 text-left text-xs"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                        تعداد ریویو فعلی در Preply
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        value={reviews}
-                        onChange={(e) => setReviews(Number(e.target.value))}
-                        className="veloa-input h-11 w-full rounded-xl px-3 text-sm"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                        ساعات آزاد هفتگی برای تدریس
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={80}
-                        value={weeklyHours}
-                        onChange={(e) => setWeeklyHours(Number(e.target.value))}
-                        className="veloa-input h-11 w-full rounded-xl px-3 text-sm"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#d2cbd8]">
-                        <Link2 className="h-3.5 w-3.5 text-[#d7b8ff]" />
-                        لینک پروفایل فعلی Preply (اختیاری — برای بررسی مستقیم)
-                      </label>
-                      <input
-                        dir="ltr"
-                        value={preplyProfileUrl}
-                        onChange={(e) => setPreplyProfileUrl(e.target.value)}
-                        placeholder="https://preply.com/en/tutor/..."
-                        className="veloa-input h-11 w-full rounded-xl px-3 text-left text-xs"
-                      />
-                    </div>
-
-                    <label className="flex cursor-pointer items-center gap-2.5 self-end rounded-xl border border-purple-300/15 bg-[#0b0813]/85 px-4 py-3 text-xs font-bold text-[#e2d9ec]">
-                      <input
-                        type="checkbox"
-                        checked={isNative}
-                        onChange={(e) => setIsNative(e.target.checked)}
-                        className="h-4 w-4 accent-purple-500"
-                      />
-                      مدرس بومی (Native Speaker) این زبان هستم
-                    </label>
-                  </div>
-
-                  {/* Instant Live Preply Market Scan Box */}
-                  <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/8 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-300">
-                          <Radar className="h-4 w-4" />
-                          بررسی زنده سایت Preply.com قبل از نوشتن پروفایل
-                        </div>
-                        <p className="mt-1 text-[11px] text-[#c7bdd2]">
-                          همین الان صفحه اول رقبای زبان انتخابی شما را در Preply چک می‌کند و قیمت و تیترهای واقعی را می‌آورد.
-                        </p>
+                          )}
+                          <optgroup
+                            label="سایر تایم‌زون‌های جهانی"
+                            className="bg-[#140e22] text-[#aea4b4]"
+                          >
+                            {otherTzs.map((tz) => (
+                              <option
+                                key={tz.value}
+                                value={tz.value}
+                                className="bg-[#140e22] text-white"
+                              >
+                                {tz.label}
+                              </option>
+                            ))}
+                          </optgroup>
+                        </select>
                       </div>
+                    </div>
+
+                    {/* ENUM Picker for Spoken Languages (Also Speaks) */}
+                    <div className="rounded-2xl border border-purple-300/15 bg-[#0b0714]/85 p-3.5 sm:p-4">
+                      <label className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-[#e2b6ff]">
+                        <Languages className="h-4 w-4" />
+                        زبان‌های واسط که صحبت می‌کنید (Also Speaks — انتخابی)
+                      </label>
+
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                        <select
+                          value={draftSpokenLang}
+                          onChange={(e) => setDraftSpokenLang(e.target.value)}
+                          className="veloa-input h-11 w-full rounded-xl px-3 text-xs sm:col-span-5"
+                        >
+                          {SPOKEN_LANGUAGE_ENUM.map((item) => (
+                            <option
+                              key={item.value}
+                              value={item.value}
+                              className="bg-[#140e22]"
+                            >
+                              {item.label}
+                            </option>
+                          ))}
+                        </select>
+
+                        <select
+                          value={draftSpokenLevel}
+                          onChange={(e) => setDraftSpokenLevel(e.target.value)}
+                          className="veloa-input h-11 w-full rounded-xl px-3 text-xs sm:col-span-4"
+                        >
+                          {SPOKEN_LEVEL_ENUM.map((lvl) => (
+                            <option
+                              key={lvl.value}
+                              value={lvl.value}
+                              className="bg-[#140e22]"
+                            >
+                              {lvl.label}
+                            </option>
+                          ))}
+                        </select>
+
+                        <button
+                          type="button"
+                          onClick={addSpokenLanguage}
+                          className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-purple-400/45 bg-purple-500/20 px-3 text-xs font-extrabold text-white transition hover:bg-purple-500/35 sm:col-span-3"
+                        >
+                          <Plus className="h-4 w-4" />
+                          افزودن
+                        </button>
+                      </div>
+
+                      {/* Selected Spoken Language Chips */}
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {spokenLanguages.map((item) => {
+                          const faLabel =
+                            SPOKEN_LANGUAGE_ENUM.find((l) => l.value === item.lang)
+                              ?.label ?? item.lang;
+                          return (
+                            <span
+                              key={item.lang}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/35 bg-purple-500/18 px-3 py-1 text-[11px] font-extrabold text-white"
+                            >
+                              <span>{faLabel}</span>
+                              <span
+                                dir="ltr"
+                                className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-[#e2b6ff]"
+                              >
+                                {item.level}
+                              </span>
+                              {spokenLanguages.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => removeSpokenLanguage(item.lang)}
+                                  aria-label={`حذف ${item.lang}`}
+                                  className="rounded-full p-0.5 text-[#cfc6d8] hover:bg-white/15 hover:text-white"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              )}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                      <div className="min-w-0">
+                        <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
+                          تعداد ریویو در Preply
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={reviews}
+                          onChange={(e) => setReviews(Number(e.target.value))}
+                          className="veloa-input h-12 w-full rounded-xl px-3 text-sm sm:h-11"
+                        />
+                      </div>
+
+                      <div className="min-w-0">
+                        <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
+                          ساعات آزاد هفتگی
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={80}
+                          value={weeklyHours}
+                          onChange={(e) => setWeeklyHours(Number(e.target.value))}
+                          className="veloa-input h-12 w-full rounded-xl px-3 text-sm sm:h-11"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="min-w-0">
+                        <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#d2cbd8]">
+                          <Link2 className="h-3.5 w-3.5 shrink-0 text-[#d7b8ff]" />
+                          <span className="truncate">لینک پروفایل فعلی Preply (اختیاری)</span>
+                        </label>
+                        <input
+                          dir="ltr"
+                          value={preplyProfileUrl}
+                          onChange={(e) => setPreplyProfileUrl(e.target.value)}
+                          placeholder="https://preply.com/en/tutor/..."
+                          className="veloa-input h-12 w-full rounded-xl px-3 text-left text-xs sm:h-11"
+                        />
+                      </div>
+
+                      <label className="flex cursor-pointer items-center gap-2.5 self-end rounded-xl border border-purple-300/15 bg-[#0b0813]/85 px-4 py-3 text-xs font-bold text-[#e2d9ec]">
+                        <input
+                          type="checkbox"
+                          checked={isNative}
+                          onChange={(e) => setIsNative(e.target.checked)}
+                          className="h-4 w-4 shrink-0 accent-purple-500"
+                        />
+                        <span>مدرس بومی (Native Speaker) این زبان هستم</span>
+                      </label>
+                    </div>
+
+                    {/* Mobile Quick Live Scan Button (Desktop sees it in Sticky Sidebar too) */}
+                    <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/8 p-3.5 lg:hidden">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-300">
+                            <Radar className="h-4 w-4 shrink-0" />
+                            اسکن زنده بازار Preply.com
+                          </div>
+                          <p className="mt-1 text-[11px] leading-5 text-[#c7bdd2]">
+                            بررسی قیمت و رقبای صفحه اول برای {selectedTargetLabel}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={scanningMarket}
+                          onClick={handleQuickMarketScan}
+                          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-4 py-2.5 text-xs font-extrabold text-emerald-200"
+                        >
+                          <Globe2
+                            className={`h-3.5 w-3.5 ${
+                              scanningMarket ? "animate-spin" : ""
+                            }`}
+                          />
+                          {scanningMarket ? "در حال اسکن..." : "اسکن زنده بازار"}
+                        </button>
+                      </div>
+
+                      {previewMarket && (
+                        <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl border border-emerald-400/20 bg-[#090512]/80 p-2.5 text-center text-[11px]">
+                          <div>
+                            <div className="font-black text-emerald-300">
+                              {previewMarket.sampled_count > 0
+                                ? `${previewMarket.sampled_count} رقیب`
+                                : "بنچمارک"}
+                            </div>
+                            <div className="text-[10px] text-[#9e93a8]">منبع</div>
+                          </div>
+                          <div>
+                            <div dir="ltr" className="font-black text-white">
+                              ${previewMarket.price_median_usd}
+                            </div>
+                            <div className="text-[10px] text-[#9e93a8]">میانه</div>
+                          </div>
+                          <div>
+                            <div dir="ltr" className="font-black text-[#e2b6ff]">
+                              ${previewMarket.suggested_entry_usd}
+                            </div>
+                            <div className="text-[10px] text-[#9e93a8]">ورود پیشنهادی</div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex justify-end pt-2">
                       <button
                         type="button"
-                        disabled={scanningMarket}
-                        onClick={handleQuickMarketScan}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-4 py-2 text-xs font-extrabold text-emerald-200 transition hover:bg-emerald-500/30"
+                        onClick={() => goToStep(2)}
+                        className="veloa-btn-glow w-full rounded-full px-6 py-3 text-xs font-extrabold sm:w-auto sm:text-sm"
                       >
-                        <Globe2 className={`h-3.5 w-3.5 ${scanningMarket ? "animate-spin" : ""}`} />
-                        {scanningMarket ? "در حال اسکن زنده Preply..." : "اسکن زنده بازار Preply"}
+                        ادامه به مصاحبه تخصصی (مرحله ۲) ←
                       </button>
                     </div>
+                  </div>
+                )}
 
-                    {previewMarket && (
-                      <div className="mt-3 rounded-xl border border-emerald-400/20 bg-[#090512]/80 p-3 text-xs text-[#e2d9ec]">
-                        <div className="flex flex-wrap items-center gap-3 font-extrabold text-emerald-300">
-                          <span>✓ بررسی انجام شد ({previewMarket.sampled_count} رقیب صفحه اول)</span>
-                          <span dir="ltr">میانه قیمت: ${previewMarket.price_median_usd}</span>
-                          <span dir="ltr">ورود پیشنهادی: ${previewMarket.suggested_entry_usd}</span>
-                        </div>
+                {/* ================= STEP 2: SPECIALIZED TEACHING INTERVIEW ================= */}
+                {step === 2 && (
+                  <div className="space-y-5">
+                    <div>
+                      <label className="mb-2 block text-xs font-extrabold text-[#e2b6ff]">
+                        ۱. گروه سنی و نوع شاگردان هدف شما (چند انتخابی):
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {AUDIENCE_OPTIONS.map((item) => {
+                          const active = targetAudience.includes(item);
+                          return (
+                            <button
+                              key={item}
+                              type="button"
+                              onClick={() =>
+                                toggleMulti(targetAudience, setTargetAudience, item)
+                              }
+                              className={`rounded-full border px-3.5 py-2 text-xs font-bold transition ${
+                                active
+                                  ? "border-purple-400 bg-purple-500/30 text-white"
+                                  : "border-purple-300/15 bg-[#0b0714] text-[#aea4b4] hover:text-white"
+                              }`}
+                            >
+                              {active ? "✓ " : ""}
+                              {item}
+                            </button>
+                          );
+                        })}
                       </div>
-                    )}
-                  </div>
-
-                  <div className="flex justify-end pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setStep(2)}
-                      className="veloa-btn-glow rounded-full px-6 py-2.5 text-xs font-extrabold"
-                    >
-                      ادامه به مصاحبه تخصصی (مرحله ۲) ←
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* ================= STEP 2: SPECIALIZED TEACHING INTERVIEW ================= */}
-              {step === 2 && (
-                <div className="veloa-fade-up space-y-5">
-                  <div>
-                    <label className="mb-2 block text-xs font-extrabold text-[#e2b6ff]">
-                      ۱. گروه سنی و نوع شاگردان هدف شما (چند انتخابی):
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      {AUDIENCE_OPTIONS.map((item) => {
-                        const active = targetAudience.includes(item);
-                        return (
-                          <button
-                            key={item}
-                            type="button"
-                            onClick={() => toggleMulti(targetAudience, setTargetAudience, item)}
-                            className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
-                              active
-                                ? "border-purple-400 bg-purple-500/30 text-white"
-                                : "border-purple-300/15 bg-[#0b0714] text-[#aea4b4] hover:text-white"
-                            }`}
-                          >
-                            {active ? "✓ " : ""}
-                            {item}
-                          </button>
-                        );
-                      })}
                     </div>
-                  </div>
 
-                  <div>
-                    <label className="mb-2 block text-xs font-extrabold text-[#e2b6ff]">
-                      ۲. سطوحی که بیشترین تسلط و علاقه به تدریسشان دارید:
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      {LEVEL_OPTIONS.map((item) => {
-                        const active = targetLevels.includes(item);
-                        return (
-                          <button
-                            key={item}
-                            type="button"
-                            onClick={() => toggleMulti(targetLevels, setTargetLevels, item)}
-                            className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
-                              active
-                                ? "border-emerald-400/70 bg-emerald-500/20 text-emerald-200"
-                                : "border-purple-300/15 bg-[#0b0714] text-[#aea4b4] hover:text-white"
-                            }`}
-                          >
-                            {active ? "✓ " : ""}
-                            {item}
-                          </button>
-                        );
-                      })}
+                    <div>
+                      <label className="mb-2 block text-xs font-extrabold text-[#e2b6ff]">
+                        ۲. سطوحی که بیشترین تسلط و علاقه به تدریسشان دارید:
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {LEVEL_OPTIONS.map((item) => {
+                          const active = targetLevels.includes(item);
+                          return (
+                            <button
+                              key={item}
+                              type="button"
+                              onClick={() =>
+                                toggleMulti(targetLevels, setTargetLevels, item)
+                              }
+                              className={`rounded-full border px-3.5 py-2 text-xs font-bold transition ${
+                                active
+                                  ? "border-emerald-400/70 bg-emerald-500/20 text-emerald-200"
+                                  : "border-purple-300/15 bg-[#0b0714] text-[#aea4b4] hover:text-white"
+                              }`}
+                            >
+                              {active ? "✓ " : ""}
+                              {item}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
 
-                  <div>
-                    <label className="mb-2 block text-xs font-extrabold text-[#e2b6ff]">
-                      ۳. تخصص‌های اصلی و آزمون‌ها (هرچه مشخص‌تر، پروفایل حرفه‌ای‌تر!):
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      {SPECIALTY_OPTIONS.map((item) => {
-                        const active = specialties.includes(item);
-                        return (
-                          <button
-                            key={item}
-                            type="button"
-                            onClick={() => toggleMulti(specialties, setSpecialties, item)}
-                            className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
-                              active
-                                ? "border-purple-400 bg-purple-500/30 text-white"
-                                : "border-purple-300/15 bg-[#0b0714] text-[#aea4b4] hover:text-white"
-                            }`}
-                          >
-                            {active ? "✓ " : ""}
-                            {item}
-                          </button>
-                        );
-                      })}
+                    <div>
+                      <label className="mb-2 block text-xs font-extrabold text-[#e2b6ff]">
+                        ۳. تخصص‌های اصلی و آزمون‌ها:
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {SPECIALTY_OPTIONS.map((item) => {
+                          const active = specialties.includes(item);
+                          return (
+                            <button
+                              key={item}
+                              type="button"
+                              onClick={() =>
+                                toggleMulti(specialties, setSpecialties, item)
+                              }
+                              className={`rounded-full border px-3.5 py-2 text-xs font-bold transition ${
+                                active
+                                  ? "border-purple-400 bg-purple-500/30 text-white"
+                                  : "border-purple-300/15 bg-[#0b0714] text-[#aea4b4] hover:text-white"
+                              }`}
+                            >
+                              {active ? "✓ " : ""}
+                              {item}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="min-w-0">
+                        <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
+                          ۴. مدارک، گواهی‌نامه‌ها و تحصیلات
+                        </label>
+                        <input
+                          value={certificationsText}
+                          onChange={(e) => setCertificationsText(e.target.value)}
+                          placeholder="مثلاً: CELTA، Goethe C1، IELTS 8.0"
+                          className="veloa-input h-12 w-full rounded-xl px-3.5 text-xs sm:h-11"
+                        />
+                      </div>
+
+                      <div className="min-w-0">
+                        <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
+                          ۵. لحن و شخصیت دلخواه متن پروفایل
+                        </label>
+                        <select
+                          value={tonePreference}
+                          onChange={(e) => setTonePreference(e.target.value)}
+                          className="veloa-input h-12 w-full rounded-xl px-3 text-xs sm:h-11"
+                        >
+                          {TONE_OPTIONS.map((t) => (
+                            <option
+                              key={t.id}
+                              value={t.id}
+                              className="bg-[#140e22]"
+                            >
+                              {t.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
                     <div>
                       <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                        ۴. مدارک، گواهی‌نامه‌ها و تحصیلات (با ویرگول جدا کنید)
+                        ۶. متد تدریس، منابع، کتاب‌ها و سبک کلاس شما چیست؟
                       </label>
-                      <input
-                        value={certificationsText}
-                        onChange={(e) => setCertificationsText(e.target.value)}
-                        placeholder="مثلاً: CELTA، کارشناسی ادبیات انگلیسی، IELTS 8.0 یا Goethe C1"
-                        className="veloa-input h-11 w-full rounded-xl px-3.5 text-xs"
+                      <textarea
+                        rows={3}
+                        value={methodology}
+                        onChange={(e) => setMethodology(e.target.value)}
+                        placeholder="مثلاً: ۷۰٪ کلاس مکالمه واقعی با سناریوی زندگی و کار است؛ از کتاب‌های Speakout/Menschen و فایل اختصاصی استفاده می‌کنم..."
+                        className="veloa-input w-full rounded-xl p-3.5 text-xs leading-6"
                       />
                     </div>
 
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                        ۵. لحن و شخصیت دلخواه متن پروفایل
-                      </label>
-                      <select
-                        value={tonePreference}
-                        onChange={(e) => setTonePreference(e.target.value)}
-                        className="veloa-input h-11 w-full rounded-xl px-3 text-xs"
+                    <div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:items-center sm:justify-between">
+                      <button
+                        type="button"
+                        onClick={() => goToStep(1)}
+                        className="w-full rounded-full border border-purple-300/20 bg-white/5 px-5 py-3 text-xs font-bold text-[#d2cbd8] sm:w-auto sm:py-2.5"
                       >
-                        {TONE_OPTIONS.map((t) => (
-                          <option key={t.id} value={t.id} className="bg-[#140e22]">
-                            {t.label}
-                          </option>
+                        → مرحله قبل
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => goToStep(3)}
+                        className="veloa-btn-glow w-full rounded-full px-6 py-3 text-xs font-extrabold sm:w-auto sm:py-2.5 sm:text-sm"
+                      >
+                        ادامه به داستان شخصی و تولید (مرحله ۳) ←
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* ================= STEP 3: UNIQUE STORY, EXISTING BIO & GENERATE ================= */}
+                {step === 3 && (
+                  <div className="space-y-4">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
+                        ۷. سابقه تدریس و دستاوردهای ملموس شما:
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={experience}
+                        onChange={(e) => setExperience(e.target.value)}
+                        placeholder="مثلاً: ۴ سال سابقه تدریس آنلاین به بیش از ۶۰ زبان‌آموز، کمک به قبولی ۱۵ نفر در آزمون و مصاحبه کاری..."
+                        className="veloa-input w-full rounded-xl p-3.5 text-xs leading-6"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
+                        ۸. داستان منحصربه‌فرد شما (چرا شاگرد باید دقیقاً شما را انتخاب کند؟):
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={uniqueStoryHook}
+                        onChange={(e) => setUniqueStoryHook(e.target.value)}
+                        placeholder="مثلاً: خودم این زبان را از صفر تا C1 یاد گرفتم، بنابراین دقیقاً می‌دانم زبان‌آموز کجا گیر می‌کند..."
+                        className="veloa-input w-full rounded-xl p-3.5 text-xs leading-6"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="min-w-0">
+                        <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
+                          عنوان فعلی پروفایل (اختیاری)
+                        </label>
+                        <input
+                          dir="ltr"
+                          value={existingHeadline}
+                          onChange={(e) => setExistingHeadline(e.target.value)}
+                          placeholder="Friendly tutor for everyone"
+                          className="veloa-input h-12 w-full rounded-xl px-3 text-left text-xs sm:h-11"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
+                          خلاصه بیوگرافی فعلی (اختیاری)
+                        </label>
+                        <input
+                          dir="ltr"
+                          value={existingBio}
+                          onChange={(e) => setExistingBio(e.target.value)}
+                          placeholder="Paste current bio to audit..."
+                          className="veloa-input h-12 w-full rounded-xl px-3 text-left text-xs sm:h-11"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
+                      <button
+                        type="button"
+                        onClick={() => goToStep(2)}
+                        className="w-full rounded-full border border-purple-300/20 bg-white/5 px-5 py-3 text-xs font-bold text-[#d2cbd8] sm:w-auto sm:py-2.5"
+                      >
+                        → مرحله قبل
+                      </button>
+
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="veloa-btn-glow inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 text-xs font-extrabold text-white disabled:opacity-60 sm:w-auto sm:px-7 sm:text-sm"
+                      >
+                        <Sparkles className="h-4 w-4 shrink-0" />
+                        <span>
+                          {loading
+                            ? "در حال اسکن Preply و نوشتن پروفایل..."
+                            : "بررسی زنده Preply و ساخت پروفایل اختصاصی"}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </form>
+
+              {/* Desktop Sticky Blueprint & Live Market Radar Sidebar */}
+              <aside className="hidden space-y-4 lg:sticky lg:top-[132px] lg:col-span-4 lg:block">
+                <div className="veloa-card rounded-[26px] p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-extrabold text-[#e2b6ff]">
+                      خلاصه زنده پروفایل شما
+                    </span>
+                    <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-300">
+                      آمادگی {readinessPct}٪
+                    </span>
+                  </div>
+
+                  <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      style={{ width: `${readinessPct}%` }}
+                      className="h-full rounded-full bg-gradient-to-l from-[#b267f0] to-[#34d399] transition-all duration-300"
+                    />
+                  </div>
+
+                  <dl className="mt-4 space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-2 border-b border-purple-300/10 pb-2">
+                      <dt className="text-[#9e93a8]">زبان تدریس:</dt>
+                      <dd className="font-bold text-white">{selectedTargetLabel}</dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 border-b border-purple-300/10 pb-2">
+                      <dt className="text-[#9e93a8]">کشور و تایم‌زون:</dt>
+                      <dd className="truncate font-bold text-white" dir="ltr">
+                        {regionCountry} • {timezone}
+                      </dd>
+                    </div>
+                    <div className="border-b border-purple-300/10 pb-2">
+                      <dt className="mb-1 text-[#9e93a8]">زبان‌های واسط:</dt>
+                      <dd className="flex flex-wrap gap-1">
+                        {spokenLanguages.map((s) => (
+                          <span
+                            key={s.lang}
+                            dir="ltr"
+                            className="rounded-md bg-white/5 px-2 py-0.5 text-[10px] font-bold text-[#e2b6ff]"
+                          >
+                            {s.lang} ({s.level})
+                          </span>
                         ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                      ۶. متد تدریس، منابع، کتاب‌ها و سبک کلاس شما چیست؟
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={methodology}
-                      onChange={(e) => setMethodology(e.target.value)}
-                      placeholder="مثلاً: ۷۰٪ کلاس مکالمه واقعی با سناریوی زندگی و کار است؛ از کتاب‌های Speakout/Menschen و یک فایل Google Docs اختصاصی برای هر شاگرد استفاده می‌کنم و آخر هر جلسه تکلیف کوتاه می‌دهم..."
-                      className="veloa-input w-full rounded-xl p-3.5 text-xs leading-6"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setStep(1)}
-                      className="rounded-full border border-purple-300/20 bg-white/5 px-5 py-2.5 text-xs font-bold text-[#d2cbd8]"
-                    >
-                      → مرحله قبل
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setStep(3)}
-                      className="veloa-btn-glow rounded-full px-6 py-2.5 text-xs font-extrabold"
-                    >
-                      ادامه به داستان شخصی و تولید (مرحله ۳) ←
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* ================= STEP 3: UNIQUE STORY, EXISTING BIO & GENERATE ================= */}
-              {step === 3 && (
-                <div className="veloa-fade-up space-y-4">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                      ۷. سابقه تدریس و دستاوردهای ملموس شما (تعداد شاگرد، سال تجربه، نتایج):
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={experience}
-                      onChange={(e) => setExperience(e.target.value)}
-                      placeholder="مثلاً: ۴ سال سابقه تدریس آنلاین به بیش از ۶۰ زبان‌آموز از ایران و اروپا، کمک به قبولی ۱۵ نفر در آزمون آیلتس و مصاحبه کاری..."
-                      className="veloa-input w-full rounded-xl p-3.5 text-xs leading-6"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                      ۸. داستان منحصربه‌فرد شما (چرا شاگرد باید دقیقاً شما را انتخاب کند؟):
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={uniqueStoryHook}
-                      onChange={(e) => setUniqueStoryHook(e.target.value)}
-                      placeholder="مثلاً: خودم این زبان را از صفر تا سطح C1 یاد گرفتم، بنابراین دقیقاً می‌دانم زبان‌آموز کجا گیر می‌کند و چطور بدون استرس به حرف زدن بیفتد..."
-                      className="veloa-input w-full rounded-xl p-3.5 text-xs leading-6"
-                    />
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                        عنوان فعلی پروفایل (اختیاری — اگر الان اکانت دارید)
-                      </label>
-                      <input
-                        dir="ltr"
-                        value={existingHeadline}
-                        onChange={(e) => setExistingHeadline(e.target.value)}
-                        placeholder="Friendly tutor for everyone"
-                        className="veloa-input h-11 w-full rounded-xl px-3 text-left text-xs"
-                      />
+                      </dd>
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                        خلاصه بیوگرافی فعلی (اختیاری — برای عیب‌یابی)
-                      </label>
-                      <input
-                        dir="ltr"
-                        value={existingBio}
-                        onChange={(e) => setExistingBio(e.target.value)}
-                        placeholder="Paste current bio to audit..."
-                        className="veloa-input h-11 w-full rounded-xl px-3 text-left text-xs"
-                      />
+                      <dt className="mb-1 text-[#9e93a8]">تخصص‌های انتخابی:</dt>
+                      <dd className="flex flex-wrap gap-1">
+                        {specialties.slice(0, 3).map((sp) => (
+                          <span
+                            key={sp}
+                            className="rounded-md bg-purple-500/15 px-2 py-0.5 text-[10px] font-bold text-[#e8def2]"
+                          >
+                            {sp}
+                          </span>
+                        ))}
+                      </dd>
                     </div>
-                  </div>
+                  </dl>
+                </div>
 
-                  {/* Summary Preview of Interview Choices */}
-                  <div className="rounded-2xl border border-purple-300/15 bg-[#0b0714]/85 p-3.5 text-xs text-[#c7bdd2]">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                      <span>آماده بررسی زنده Preply برای زبان <strong className="text-white">{targetLang.toUpperCase()}</strong> + تولید متن کاملاً شخصی‌سازی‌شده با مدل پیشرفته</span>
+                {/* Desktop Live Preply Market Radar Card */}
+                <div className="rounded-[26px] border border-emerald-400/25 bg-gradient-to-b from-emerald-950/30 to-[#0e0918] p-5">
+                  <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-300">
+                    <Radar className="h-4 w-4" />
+                    رادار زنده بازار Preply.com
+                  </div>
+                  <p className="mt-1.5 text-[11px] leading-5 text-[#c7bdd2]">
+                    قیمت و رقبای واقعی صفحه اول Preply برای {selectedTargetLabel} را همین الان ببینید.
+                  </p>
+
+                  <button
+                    type="button"
+                    disabled={scanningMarket}
+                    onClick={handleQuickMarketScan}
+                    className="mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-4 py-2.5 text-xs font-extrabold text-emerald-200 transition hover:bg-emerald-500/30"
+                  >
+                    <Globe2
+                      className={`h-3.5 w-3.5 ${scanningMarket ? "animate-spin" : ""}`}
+                    />
+                    {scanningMarket ? "در حال اسکن زنده..." : "اسکن زنده بازار Preply"}
+                  </button>
+
+                  {previewMarket && (
+                    <div className="mt-4 space-y-2 rounded-2xl border border-emerald-400/20 bg-[#080510]/85 p-3 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[#aea4b4]">منبع تحلیل:</span>
+                        <span className="font-extrabold text-emerald-300">
+                          {previewMarket.sampled_count > 0
+                            ? `${previewMarket.sampled_count} رقیب زنده صفحه ۱`
+                            : "بنچمارک به‌روز"}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[#aea4b4]">میانه قیمت بازار:</span>
+                        <span dir="ltr" className="font-black text-white">
+                          ${previewMarket.price_median_usd}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[#aea4b4]">نرخ ورود هوشمند:</span>
+                        <span dir="ltr" className="font-black text-[#e2b6ff]">
+                          ${previewMarket.suggested_entry_usd}
+                        </span>
+                      </div>
                     </div>
-                  </div>
+                  )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setStep(2)}
-                      className="rounded-full border border-purple-300/20 bg-white/5 px-5 py-2.5 text-xs font-bold text-[#d2cbd8]"
-                    >
-                      → مرحله قبل
-                    </button>
-
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="veloa-btn-glow inline-flex items-center gap-2 rounded-full px-7 py-3 text-sm font-extrabold text-white disabled:opacity-60"
-                    >
-                      <Sparkles className="h-4 w-4" />
-                      {loading
-                        ? "در حال بررسی زنده Preply و نوشتن پروفایل اختصاصی..."
-                        : "بررسی زنده Preply و ساخت پروفایل اختصاصی"}
-                    </button>
+                  <div className="mt-3 flex items-center gap-1.5 text-[10px] text-emerald-200/80">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                    <span>پس از ساخت پروفایل، هر بخش را با چت AI اصلاح کنید</span>
                   </div>
                 </div>
-              )}
-            </form>
+              </aside>
+            </div>
 
             {draft && (
-              <ProfileAuditLockCard
-                draft={draft}
-                onUnlockClick={handleDevUnlock}
-                onDraftUpdated={setDraft}
-                unlocking={unlocking}
-              />
+              <div ref={resultRef} className="scroll-mt-32">
+                <ProfileAuditLockCard
+                  draft={draft}
+                  onUnlockClick={handleDevUnlock}
+                  onDraftUpdated={setDraft}
+                  unlocking={unlocking}
+                />
+              </div>
             )}
           </div>
         )}
