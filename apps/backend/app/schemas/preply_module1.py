@@ -1,5 +1,5 @@
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 
@@ -15,12 +15,22 @@ class TutorOnboardingRequest(BaseModel):
     region_country: str = Field(..., min_length=2, max_length=60, examples=["Iran", "Germany", "Turkey"])
     timezone: str = Field(default="Asia/Tehran", min_length=3, max_length=64)
     is_native_speaker: bool = Field(default=False)
-    experience_summary: str = Field(default="", max_length=2000)
+    experience_summary: str = Field(default="", max_length=2500)
     certifications: list[str] = Field(default_factory=list)
     current_hourly_usd: Decimal | None = Field(default=None, ge=Decimal("3.00"), le=Decimal("200.00"))
     preply_review_count: int = Field(default=0, ge=0, le=5000)
     existing_headline: str | None = Field(default=None, max_length=200)
-    existing_bio: str | None = Field(default=None, max_length=3000)
+    existing_bio: str | None = Field(default=None, max_length=3500)
+
+    # Deep personalized tutor interview fields
+    target_audience: list[str] = Field(default_factory=list)
+    target_levels: list[str] = Field(default_factory=list)
+    specialties: list[str] = Field(default_factory=list)
+    teaching_methodology: str = Field(default="", max_length=2000)
+    unique_story_hook: str = Field(default="", max_length=2000)
+    tone_preference: str = Field(default="warm_friendly", max_length=40)
+    weekly_hours_available: int = Field(default=15, ge=1, le=80)
+    preply_profile_url: str | None = Field(default=None, max_length=300)
 
 
 class TutorOnboardingResponse(BaseModel):
@@ -36,8 +46,38 @@ class TutorOnboardingResponse(BaseModel):
 
 class ProfileGenerateRequest(BaseModel):
     existing_headline: str | None = Field(default=None, max_length=200)
-    existing_bio: str | None = Field(default=None, max_length=3000)
-    preferred_niche: str | None = Field(default=None, max_length=120)
+    existing_bio: str | None = Field(default=None, max_length=3500)
+    preferred_niche: str | None = Field(default=None, max_length=150)
+    run_live_market_scan: bool = Field(default=True)
+    preply_profile_url: str | None = Field(default=None, max_length=300)
+
+
+class MarketScanRequest(BaseModel):
+    target_language: str = Field(..., min_length=2, max_length=40)
+    native_language: str = Field(default="fa", min_length=2, max_length=40)
+    is_native_speaker: bool = Field(default=False)
+    preply_profile_url: str | None = Field(default=None, max_length=300)
+
+
+class CompetitorSampleOut(BaseModel):
+    headline: str
+    price_usd: float
+    is_super_tutor: bool = False
+
+
+class LiveMarketSnapshotOut(BaseModel):
+    source: str
+    checked_url: str
+    total_tutors_estimate: int | None = None
+    sampled_count: int = 0
+    price_min_usd: float
+    price_median_usd: float
+    price_max_usd: float
+    suggested_entry_usd: float
+    super_tutor_share_pct: int = 0
+    top_competitors: list[CompetitorSampleOut] = Field(default_factory=list)
+    market_insights_fa: list[str] = Field(default_factory=list)
+    existing_profile_scan: dict[str, Any] | None = None
 
 
 class ProfileDraftOut(BaseModel):
@@ -60,3 +100,25 @@ class ProfileDraftOut(BaseModel):
     policy_warnings: list[str] = Field(default_factory=list)
     model_used: str
     quota_remaining: int | None = None
+    live_market: LiveMarketSnapshotOut | None = None
+
+
+class RefineChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., max_length=2500)
+
+
+class ProfileSectionRefineRequest(BaseModel):
+    section: Literal["headline", "intro", "experience", "motivation", "cta", "video_script"]
+    instruction: str = Field(..., min_length=2, max_length=1500)
+    history: list[RefineChatTurn] = Field(default_factory=list)
+
+
+class ProfileSectionRefineOut(BaseModel):
+    draft_id: str
+    section: str
+    updated_text: str
+    assistant_reply_fa: str
+    policy_check_passed: bool
+    policy_warnings: list[str] = Field(default_factory=list)
+    model_used: str

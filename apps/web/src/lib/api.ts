@@ -13,6 +13,27 @@ export interface AvailabilitySlot {
   reason: string;
 }
 
+export interface CompetitorSampleOut {
+  headline: string;
+  price_usd: number;
+  is_super_tutor: boolean;
+}
+
+export interface LiveMarketSnapshotOut {
+  source: string;
+  checked_url: string;
+  total_tutors_estimate?: number | null;
+  sampled_count: number;
+  price_min_usd: number;
+  price_median_usd: number;
+  price_max_usd: number;
+  suggested_entry_usd: number;
+  super_tutor_share_pct: number;
+  top_competitors: CompetitorSampleOut[];
+  market_insights_fa: string[];
+  existing_profile_scan?: Record<string, unknown> | null;
+}
+
 export interface ProfileDraftOut {
   id: string;
   access_level: "preview_locked" | "full_unlocked";
@@ -42,6 +63,7 @@ export interface ProfileDraftOut {
   policy_warnings: string[];
   model_used: string;
   quota_remaining?: number | null;
+  live_market?: LiveMarketSnapshotOut | null;
 }
 
 export interface OnboardingPayload {
@@ -56,6 +78,37 @@ export interface OnboardingPayload {
   preply_review_count: number;
   existing_headline?: string;
   existing_bio?: string;
+  target_audience?: string[];
+  target_levels?: string[];
+  specialties?: string[];
+  teaching_methodology?: string;
+  unique_story_hook?: string;
+  tone_preference?: string;
+  weekly_hours_available?: number;
+  preply_profile_url?: string;
+}
+
+export type ProfileSectionKey =
+  | "headline"
+  | "intro"
+  | "experience"
+  | "motivation"
+  | "cta"
+  | "video_script";
+
+export interface RefineChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface ProfileSectionRefineOut {
+  draft_id: string;
+  section: ProfileSectionKey;
+  updated_text: string;
+  assistant_reply_fa: string;
+  policy_check_passed: boolean;
+  policy_warnings: string[];
+  model_used: string;
 }
 
 function resolveApiBase(): string {
@@ -128,15 +181,47 @@ export async function savePreplyOnboarding(payload: OnboardingPayload) {
   });
 }
 
+export async function scanPreplyLiveMarket(payload: {
+  target_language: string;
+  native_language: string;
+  is_native_speaker: boolean;
+  preply_profile_url?: string;
+}) {
+  return apiFetch<LiveMarketSnapshotOut>("/agents/preply/market-scan", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function generatePreplyProfile(payload: {
   existing_headline?: string;
   existing_bio?: string;
   preferred_niche?: string;
+  run_live_market_scan?: boolean;
+  preply_profile_url?: string;
 }) {
   return apiFetch<ProfileDraftOut>("/agents/preply/profile/generate", {
     method: "POST",
+    body: JSON.stringify({ run_live_market_scan: true, ...payload }),
+  });
+}
+
+export async function refinePreplyProfileSection(
+  draftId: string,
+  payload: {
+    section: ProfileSectionKey;
+    instruction: string;
+    history: RefineChatTurn[];
+  }
+) {
+  return apiFetch<ProfileSectionRefineOut>(`/agents/preply/profile/${draftId}/refine`, {
+    method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export async function getLatestPreplyProfile() {
+  return apiFetch<ProfileDraftOut | null>("/agents/preply/profile/latest");
 }
 
 export async function devUnlockPreplyProfile() {

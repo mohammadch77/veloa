@@ -22,13 +22,25 @@ from app.services.quota_service import provision_free_forever_hook
 router = APIRouter(prefix="/auth", tags=["Auth & Channels"])
 
 
+def _normalize_phone(raw: str) -> str:
+    cleaned = raw.strip().replace(" ", "").replace("-", "")
+    if cleaned.startswith("00"):
+        cleaned = "+" + cleaned[2:]
+    elif cleaned.startswith("09") and len(cleaned) == 11:
+        cleaned = "+98" + cleaned[1:]
+    elif cleaned.startswith("989") and len(cleaned) == 12:
+        cleaned = "+" + cleaned
+    return cleaned
+
+
 @router.post("/otp/request")
 async def request_otp(
     payload: OTPRequest,
     redis_client: aioredis.Redis = Depends(get_redis),
 ) -> dict[str, str | bool]:
+    phone = _normalize_phone(payload.phone_e164)
     otp_code = generate_otp_code()
-    otp_key = f"veloa:otp:{payload.phone_e164}"
+    otp_key = f"veloa:otp:{phone}"
     await redis_client.set(otp_key, otp_code, ex=300)  # 5 minutes TTL
 
     settings = get_settings()
@@ -44,7 +56,8 @@ async def verify_otp(
     db: AsyncSession = Depends(get_db),
     redis_client: aioredis.Redis = Depends(get_redis),
 ) -> TokenResponse:
-    otp_key = f"veloa:otp:{payload.phone_e164}"
+    phone = _normalize_phone(payload.phone_e164)
+    otp_key = f"veloa:otp:{phone}"
     stored_code = await redis_client.get(otp_key)
     if not stored_code or stored_code != payload.otp_code:
         raise HTTPException(
@@ -53,14 +66,14 @@ async def verify_otp(
         )
     await redis_client.delete(otp_key)
 
-    result = await db.execute(select(User).where(User.phone_e164 == payload.phone_e164))
+    result = await db.execute(select(User).where(User.phone_e164 == phone))
     user = result.scalar_one_or_none()
     is_new = False
 
     if user is None:
         is_new = True
         user = User(
-            phone_e164=payload.phone_e164,
+            phone_e164=phone,
             full_name=payload.full_name,
             ui_locale=payload.ui_locale,
         )

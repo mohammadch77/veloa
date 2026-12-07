@@ -3,9 +3,11 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.preply.market_scanner import scan_preply_live_market
 from app.agents.preply.profile_service import (
     generate_profile_draft,
     get_latest_profile_draft,
+    refine_profile_section,
     upsert_tutor_onboarding,
 )
 from app.core.config import get_settings
@@ -14,8 +16,12 @@ from app.core.redis_client import get_redis
 from app.core.security import get_current_user
 from app.models.entities import ModuleEntitlement, ProfileDraft, Subscription, TutorProfile, User
 from app.schemas.preply_module1 import (
+    LiveMarketSnapshotOut,
+    MarketScanRequest,
     ProfileDraftOut,
     ProfileGenerateRequest,
+    ProfileSectionRefineOut,
+    ProfileSectionRefineRequest,
     TutorOnboardingRequest,
     TutorOnboardingResponse,
 )
@@ -64,6 +70,22 @@ async def fetch_onboarding(
     )
 
 
+@router.post("/market-scan", response_model=LiveMarketSnapshotOut)
+async def live_market_scan(
+    payload: MarketScanRequest,
+    current_user: User = Depends(get_current_user),
+) -> LiveMarketSnapshotOut:
+    """Polite live read-only scan of Preply's public tutor directory for the tutor's language."""
+    _ = current_user
+    data = await scan_preply_live_market(
+        target_language=payload.target_language,
+        is_native_speaker=payload.is_native_speaker,
+        native_language=payload.native_language,
+        preply_profile_url=payload.preply_profile_url,
+    )
+    return LiveMarketSnapshotOut(**data)
+
+
 @router.post("/profile/generate", response_model=ProfileDraftOut)
 async def generate_profile(
     payload: ProfileGenerateRequest,
@@ -74,6 +96,19 @@ async def generate_profile(
     draft_out = await generate_profile_draft(db, redis_client, current_user, payload)
     await db.commit()
     return draft_out
+
+
+@router.post("/profile/{draft_id}/refine", response_model=ProfileSectionRefineOut)
+async def refine_section(
+    draft_id: str,
+    payload: ProfileSectionRefineRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> ProfileSectionRefineOut:
+    """Interactive per-section AI prompt refinement with multi-turn chat history."""
+    out = await refine_profile_section(db, current_user, draft_id, payload)
+    await db.commit()
+    return out
 
 
 @router.get("/profile/latest", response_model=ProfileDraftOut | None)
@@ -89,7 +124,7 @@ async def dev_unlock_module1(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> ProfileDraftOut:
-    """Development-only helper to simulate purchasing the One-Time Launch Pass (Phase 3 replaces with payment webhook)."""
+    """Development-only helper to simulate purchasing the One-Time Launch Pass."""
     settings = get_settings()
     if settings.APP_ENV != "development":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Disabled outside development environment")
