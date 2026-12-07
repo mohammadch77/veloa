@@ -1,9 +1,14 @@
 import json
 import re
 import statistics
+import time
 from typing import Any
 
 import httpx
+
+# 15-minute polite in-memory cache so Step 1 preview + Step 3 generate never double-hit Preply
+_LIVE_MARKET_CACHE: dict[tuple[str, bool, str], tuple[float, dict[str, Any]]] = {}
+_CACHE_TTL_SECONDS = 900.0
 
 PREPLY_LANGUAGE_SLUGS: dict[str, str] = {
     "en": "english",
@@ -137,8 +142,15 @@ async def scan_preply_live_market(
     if preply_profile_url and preply_profile_url.strip():
         existing_profile_data = await _scan_existing_public_profile(preply_profile_url)
 
+    cache_key = (lang_code, is_native_speaker, native_language.strip().lower()[:2])
+    cached = _LIVE_MARKET_CACHE.get(cache_key)
+    if cached and (time.monotonic() - cached[0]) < _CACHE_TTL_SECONDS:
+        hit = dict(cached[1])
+        hit["existing_profile_scan"] = existing_profile_data
+        return hit
+
     try:
-        async with httpx.AsyncClient(timeout=11.0, follow_redirects=True, headers=HEADERS) as client:
+        async with httpx.AsyncClient(timeout=14.0, follow_redirects=True, headers=HEADERS) as client:
             resp = await client.get(checked_url)
             if resp.status_code != 200:
                 raise RuntimeError(f"HTTP {resp.status_code}")
@@ -173,7 +185,7 @@ async def scan_preply_live_market(
             ),
         ]
 
-        return {
+        live_result = {
             "source": "live_preply",
             "checked_url": checked_url,
             "total_tutors_estimate": total_tutors,
@@ -187,6 +199,8 @@ async def scan_preply_live_market(
             "market_insights_fa": insights_fa,
             "existing_profile_scan": existing_profile_data,
         }
+        _LIVE_MARKET_CACHE[cache_key] = (time.monotonic(), live_result)
+        return live_result
     except Exception:
         return {
             "source": "cached_benchmark",
