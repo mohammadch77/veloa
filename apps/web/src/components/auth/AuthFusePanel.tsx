@@ -15,7 +15,6 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  Gift,
   Home,
   KeyRound,
   Lock,
@@ -380,13 +379,11 @@ function OtpVerifySubForm({
 
 export interface AuthFusePanelProps {
   initialMode?: "login" | "register";
-  initialRefCode?: string;
   onAuthenticated: () => void | Promise<void>;
 }
 
 export function AuthFusePanel({
   initialMode = "login",
-  initialRefCode = "",
   onAuthenticated,
 }: AuthFusePanelProps) {
   const keepInViewRef = useKeepFocusedFieldInView();
@@ -397,9 +394,8 @@ export function AuthFusePanel({
       : { kind: "login-password" }
   );
 
-  // Shared state preserved cleanly across all mode transitions (Avina UX)
+  // Shared state preserved cleanly across all mode transitions
   const [phone, setPhone] = useState("");
-  const [referralCode, setReferralCode] = useState(initialRefCode);
   const [loginPass, setLoginPass] = useState("");
   const [fullName, setFullName] = useState("");
   const [newPass, setNewPass] = useState("");
@@ -509,14 +505,14 @@ export function AuthFusePanel({
     }
   };
 
-  // ---- Flow 3: Register Step 1 (Phone + Optional Referral) ----
+  // ---- Flow 3: Register Step 1 (Phone) ----
   const handleRequestRegisterOtp = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     setNotice(null);
     setLoading(true);
     try {
-      const sent = await requestRegisterOtp(toLatinDigits(phone), referralCode);
+      const sent = await requestRegisterOtp(toLatinDigits(phone));
       setPhone(sent.phone);
       setView({ kind: "register-code", sent: { ...sent, at: Date.now() } });
     } catch (err) {
@@ -548,7 +544,6 @@ export function AuthFusePanel({
         proof_token: stepData.proofToken,
         full_name: fullName.trim() || "کاربر ولوآ",
         password: newPass,
-        referral_code: referralCode.trim() || undefined,
       });
       await onAuthenticated();
     } catch (err) {
@@ -986,34 +981,6 @@ export function AuthFusePanel({
                   </div>
                 </div>
 
-                <div>
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <label
-                      htmlFor="reg-ref"
-                      className="text-xs font-bold text-[#d2cbd8]"
-                    >
-                      کد معرف
-                    </label>
-                    <span className="text-[10px] text-[#7c758a]">اختیاری</span>
-                  </div>
-                  <div className="relative">
-                    <Gift className="pointer-events-none absolute top-3 right-3.5 h-4 w-4 text-[#7c758a]" />
-                    <input
-                      id="reg-ref"
-                      type="text"
-                      dir="ltr"
-                      maxLength={24}
-                      value={referralCode}
-                      onChange={(e) => setReferralCode(e.target.value)}
-                      placeholder="VELOA-FRIEND"
-                      className="veloa-input h-11 w-full rounded-2xl pr-10 pl-3.5 text-left text-sm transition focus:bg-[#171225]"
-                    />
-                  </div>
-                  <p className="mt-1 text-[11px] text-[#7c758a]">
-                    اگر دوستی شما را معرفی کرده، کد معرف او را وارد کنید.
-                  </p>
-                </div>
-
                 <button
                   type="submit"
                   disabled={loading}
@@ -1054,10 +1021,7 @@ export function AuthFusePanel({
                 onResend={async () => {
                   setError(null);
                   try {
-                    const sent = await requestRegisterOtp(
-                      view.sent.phone,
-                      referralCode
-                    );
+                    const sent = await requestRegisterOtp(view.sent.phone);
                     setView({
                       kind: "register-code",
                       sent: { ...sent, at: Date.now() },

@@ -10,14 +10,12 @@ function LoginPageInner() {
 
   const initialMode =
     searchParams.get("mode") === "register" ? "register" : "login";
-  const initialRefCode = searchParams.get("ref") || "";
   const nextRaw = searchParams.get("next") || "/app/dashboard";
   const safeNext = nextRaw.startsWith("/") ? nextRaw : "/app/dashboard";
 
   return (
     <AuthFusePanel
       initialMode={initialMode}
-      initialRefCode={initialRefCode}
       onAuthenticated={() => {
         router.push(safeNext);
       }}
