@@ -811,6 +811,11 @@ export interface AdminOverviewOut {
 export function clearStoredToken(): void {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(TOKEN_KEY);
+  try {
+    window.sessionStorage.removeItem("veloa_nav_user_state_v1");
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export async function getCustomerDashboard() {

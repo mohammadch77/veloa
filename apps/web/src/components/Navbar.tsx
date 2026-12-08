@@ -7,13 +7,34 @@ import {
   ArrowLeft,
   ChevronDown,
   LayoutDashboard,
+  LogIn,
   Menu,
   Sparkles,
   X,
+  Zap,
 } from "lucide-react";
 import { VeloaLogo } from "@/components/VeloaLogo";
 import { PlatformLogoMark } from "@/components/PlatformLogos";
 import { VELOA_AGENTS } from "@/lib/agents-catalog";
+import { getCustomerDashboard, getStoredToken } from "@/lib/api";
+
+interface NavUserState {
+  loggedIn: boolean;
+  hasPaidPlan: boolean;
+  fullName: string;
+  modelTier: string;
+  activeModulesCount: number;
+}
+
+const NAV_CACHE_KEY = "veloa_nav_user_state_v1";
+
+const DEFAULT_NAV_USER: NavUserState = {
+  loggedIn: false,
+  hasPaidPlan: false,
+  fullName: "",
+  modelTier: "economic",
+  activeModulesCount: 0,
+};
 
 const NAV_LINKS = [
   { href: "/", label: "خانه" },
@@ -26,6 +47,7 @@ export function Navbar() {
   const pathname = usePathname();
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [navUser, setNavUser] = useState<NavUserState>(DEFAULT_NAV_USER);
   const megaRef = useRef<HTMLDivElement>(null);
   const closeTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -37,6 +59,82 @@ export function Navbar() {
   useEffect(() => {
     setMegaOpen(false);
     setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function syncUserState() {
+      const token = getStoredToken();
+      if (!token) {
+        if (!cancelled) setNavUser(DEFAULT_NAV_USER);
+        try {
+          window.sessionStorage.removeItem(NAV_CACHE_KEY);
+        } catch {
+          // ignore storage errors
+        }
+        return;
+      }
+
+      const tokenTag = token.slice(-16);
+      try {
+        const raw = window.sessionStorage.getItem(NAV_CACHE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { tag: string; state: NavUserState };
+          if (parsed.tag === tokenTag && !cancelled) {
+            setNavUser(parsed.state);
+          }
+        }
+      } catch {
+        // ignore cache parse issues
+      }
+
+      try {
+        const res = await getCustomerDashboard();
+        const hasPaidEntitlement = res.entitlements.some(
+          (e) => e.billing_cycle !== "free_hook"
+        );
+        const hasPaidSub =
+          res.active_plan.status === "active" &&
+          res.active_plan.plan_mode !== "free_forever" &&
+          res.active_plan.plan_mode !== "none";
+        const nextState: NavUserState = {
+          loggedIn: true,
+          hasPaidPlan:
+            hasPaidEntitlement || hasPaidSub || res.kpis.paid_orders > 0,
+          fullName: res.user.full_name || "",
+          modelTier: res.active_plan.model_tier || "economic",
+          activeModulesCount: res.active_plan.active_modules_count || 0,
+        };
+        if (!cancelled) {
+          setNavUser(nextState);
+          try {
+            window.sessionStorage.setItem(
+              NAV_CACHE_KEY,
+              JSON.stringify({ tag: tokenTag, state: nextState })
+            );
+          } catch {
+            // ignore storage errors
+          }
+        }
+      } catch {
+        // Token may have expired or network blip — keep safe fallback
+        if (!cancelled) {
+          setNavUser((prev) => (prev.loggedIn ? prev : DEFAULT_NAV_USER));
+        }
+      }
+    }
+
+    syncUserState();
+
+    const onStorage = () => {
+      syncUserState();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("storage", onStorage);
+    };
   }, [pathname]);
 
   useEffect(() => {
@@ -224,22 +322,53 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Left Action Buttons */}
+        {/* Left Action Buttons — Dynamic based on Purchased Plan Status */}
         <div className="flex items-center gap-2">
-          <Link
-            href="/app/dashboard"
-            className="hidden items-center gap-1.5 rounded-full border border-purple-400/35 bg-purple-500/12 px-3.5 py-2 text-xs font-extrabold text-[#e2b6ff] transition hover:bg-purple-500/20 sm:inline-flex"
-          >
-            <LayoutDashboard className="h-3.5 w-3.5" />
-            پنل کاربری
-          </Link>
-          <Link
-            href="/app/preply/onboarding"
-            className="veloa-btn-glow inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold sm:px-5 sm:py-2.5 sm:text-sm"
-          >
-            شروع رایگان
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
+          {navUser.hasPaidPlan ? (
+            <>
+              <Link
+                href="/app/preply/onboarding"
+                className="hidden items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/12 px-3.5 py-2 text-xs font-extrabold text-emerald-300 transition hover:bg-emerald-500/20 sm:inline-flex"
+              >
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                <Zap className="h-3.5 w-3.5" />
+                استودیو ایجنت
+              </Link>
+              <Link
+                href="/app/dashboard"
+                className="veloa-btn-glow inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold sm:px-5 sm:py-2.5 sm:text-sm"
+              >
+                <LayoutDashboard className="h-4 w-4" />
+                داشبورد من
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                href={navUser.loggedIn ? "/app/dashboard" : "/login"}
+                className="hidden items-center gap-1.5 rounded-full border border-purple-400/35 bg-purple-500/12 px-3.5 py-2 text-xs font-extrabold text-[#e2b6ff] transition hover:bg-purple-500/20 sm:inline-flex"
+              >
+                {navUser.loggedIn ? (
+                  <>
+                    <LayoutDashboard className="h-3.5 w-3.5" />
+                    پنل کاربری
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="h-3.5 w-3.5" />
+                    ورود / ثبت‌نام
+                  </>
+                )}
+              </Link>
+              <Link
+                href="/app/preply/onboarding"
+                className="veloa-btn-glow inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold sm:px-5 sm:py-2.5 sm:text-sm"
+              >
+                شروع رایگان
+                <ArrowLeft className="h-4 w-4" />
+              </Link>
+            </>
+          )}
 
           {/* Mobile Hamburger Button */}
           <button
@@ -295,14 +424,44 @@ export function Navbar() {
             </div>
 
             <div className="grid grid-cols-2 gap-2 border-t border-purple-300/10 pt-3">
-              <Link
-                href="/app/dashboard"
-                onClick={() => setMobileOpen(false)}
-                className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl border border-purple-400/35 bg-purple-500/15 px-3.5 py-2.5 text-center text-xs font-extrabold text-[#e2b6ff]"
-              >
-                <LayoutDashboard className="h-4 w-4" />
-                ورود به پنل کاربری و سفارش‌ها
-              </Link>
+              {navUser.hasPaidPlan ? (
+                <>
+                  <Link
+                    href="/app/dashboard"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-purple-400/35 bg-purple-500/15 px-3 py-2.5 text-center text-xs font-extrabold text-[#e2b6ff]"
+                  >
+                    <LayoutDashboard className="h-4 w-4" />
+                    داشبورد من
+                  </Link>
+                  <Link
+                    href="/app/preply/onboarding"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3 py-2.5 text-center text-xs font-extrabold text-emerald-300"
+                  >
+                    <Zap className="h-4 w-4" />
+                    استودیو ایجنت
+                  </Link>
+                </>
+              ) : (
+                <Link
+                  href={navUser.loggedIn ? "/app/dashboard" : "/login"}
+                  onClick={() => setMobileOpen(false)}
+                  className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl border border-purple-400/35 bg-purple-500/15 px-3.5 py-2.5 text-center text-xs font-extrabold text-[#e2b6ff]"
+                >
+                  {navUser.loggedIn ? (
+                    <>
+                      <LayoutDashboard className="h-4 w-4" />
+                      ورود به پنل کاربری و سفارش‌ها
+                    </>
+                  ) : (
+                    <>
+                      <LogIn className="h-4 w-4" />
+                      ورود یا ثبت‌نام در ولوآ
+                    </>
+                  )}
+                </Link>
+              )}
               {NAV_LINKS.map((item) => (
                 <Link
                   key={item.href}
