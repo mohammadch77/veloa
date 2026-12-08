@@ -183,6 +183,8 @@ async def upsert_tutor_onboarding(
         "tone_preference": payload.tone_preference,
         "weekly_hours_available": payload.weekly_hours_available,
         "preply_profile_url": (payload.preply_profile_url or "").strip() or None,
+        "existing_headline": (payload.existing_headline or "").strip() or None,
+        "existing_bio": (payload.existing_bio or "").strip() or None,
     }
 
     if profile is None:

@@ -29,6 +29,42 @@ from app.schemas.preply_module1 import (
 router = APIRouter(prefix="/agents/preply", tags=["Preply Agent — Module 1"])
 
 
+def _serialize_onboarding(profile: TutorProfile) -> TutorOnboardingResponse:
+    metrics = profile.super_tutor_metrics or {}
+    interview = metrics.get("interview_profile") if isinstance(metrics.get("interview_profile"), dict) else {}
+    last_market = metrics.get("last_live_market") if isinstance(metrics.get("last_live_market"), dict) else None
+    raw_spoken = profile.spoken_languages if isinstance(profile.spoken_languages, list) else []
+    spoken_items = [
+        {"lang": str(item.get("lang", "")), "level": str(item.get("level", "C1"))}
+        for item in raw_spoken
+        if isinstance(item, dict) and item.get("lang")
+    ]
+    return TutorOnboardingResponse(
+        tutor_profile_id=profile.id,
+        agent_code=profile.agent_code,
+        target_language=profile.target_language,
+        native_language=profile.native_language,
+        spoken_languages=spoken_items,
+        region_country=profile.region_country,
+        timezone=profile.timezone,
+        is_native_speaker=profile.is_native_speaker,
+        experience_summary=profile.experience_summary or "",
+        certifications=[str(c) for c in (profile.certifications or []) if str(c).strip()],
+        preply_review_count=profile.preply_review_count,
+        existing_headline=interview.get("existing_headline"),
+        existing_bio=interview.get("existing_bio"),
+        target_audience=list(interview.get("target_audience") or []),
+        target_levels=list(interview.get("target_levels") or []),
+        specialties=list(interview.get("specialties") or []),
+        teaching_methodology=str(interview.get("teaching_methodology") or ""),
+        unique_story_hook=str(interview.get("unique_story_hook") or ""),
+        tone_preference=str(interview.get("tone_preference") or "warm_friendly"),
+        weekly_hours_available=int(interview.get("weekly_hours_available") or 20),
+        preply_profile_url=interview.get("preply_profile_url"),
+        last_live_market=last_market,
+    )
+
+
 @router.post("/onboarding", response_model=TutorOnboardingResponse)
 async def save_onboarding(
     payload: TutorOnboardingRequest,
@@ -37,16 +73,7 @@ async def save_onboarding(
 ) -> TutorOnboardingResponse:
     profile = await upsert_tutor_onboarding(db, current_user, payload)
     await db.commit()
-    return TutorOnboardingResponse(
-        tutor_profile_id=profile.id,
-        agent_code=profile.agent_code,
-        target_language=profile.target_language,
-        native_language=profile.native_language,
-        region_country=profile.region_country,
-        timezone=profile.timezone,
-        is_native_speaker=profile.is_native_speaker,
-        preply_review_count=profile.preply_review_count,
-    )
+    return _serialize_onboarding(profile)
 
 
 @router.get("/onboarding", response_model=TutorOnboardingResponse | None)
@@ -58,16 +85,7 @@ async def fetch_onboarding(
     profile = result.scalar_one_or_none()
     if profile is None:
         return None
-    return TutorOnboardingResponse(
-        tutor_profile_id=profile.id,
-        agent_code=profile.agent_code,
-        target_language=profile.target_language,
-        native_language=profile.native_language,
-        region_country=profile.region_country,
-        timezone=profile.timezone,
-        is_native_speaker=profile.is_native_speaker,
-        preply_review_count=profile.preply_review_count,
-    )
+    return _serialize_onboarding(profile)
 
 
 @router.post("/market-scan", response_model=LiveMarketSnapshotOut)

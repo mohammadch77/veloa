@@ -289,8 +289,18 @@ export async function verifyOtp(phone_e164: string, otp_code: string, full_name:
   return data;
 }
 
+export interface TutorOnboardingOut extends OnboardingPayload {
+  tutor_profile_id: string;
+  agent_code: string;
+  last_live_market?: LiveMarketSnapshotOut | null;
+}
+
+export async function getPreplyOnboarding() {
+  return apiFetch<TutorOnboardingOut | null>("/agents/preply/onboarding");
+}
+
 export async function savePreplyOnboarding(payload: OnboardingPayload) {
-  return apiFetch("/agents/preply/onboarding", {
+  return apiFetch<TutorOnboardingOut>("/agents/preply/onboarding", {
     method: "POST",
     body: JSON.stringify(payload),
   });

@@ -38,10 +38,24 @@ class TutorOnboardingResponse(BaseModel):
     agent_code: str
     target_language: str
     native_language: str
+    spoken_languages: list[SpokenLanguageItem] = Field(default_factory=list)
     region_country: str
     timezone: str
     is_native_speaker: bool
+    experience_summary: str = ""
+    certifications: list[str] = Field(default_factory=list)
     preply_review_count: int
+    existing_headline: str | None = None
+    existing_bio: str | None = None
+    target_audience: list[str] = Field(default_factory=list)
+    target_levels: list[str] = Field(default_factory=list)
+    specialties: list[str] = Field(default_factory=list)
+    teaching_methodology: str = ""
+    unique_story_hook: str = ""
+    tone_preference: str = "warm_friendly"
+    weekly_hours_available: int = 20
+    preply_profile_url: str | None = None
+    last_live_market: dict[str, Any] | None = None
 
 
 class ProfileGenerateRequest(BaseModel):

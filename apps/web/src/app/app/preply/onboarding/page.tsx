@@ -19,6 +19,7 @@ import {
   devUnlockPreplyProfile,
   generatePreplyProfile,
   getLatestPreplyProfile,
+  getPreplyOnboarding,
   getStoredToken,
   requestOtp,
   savePreplyOnboarding,
@@ -26,6 +27,7 @@ import {
   verifyOtp,
   type LiveMarketSnapshotOut,
   type ProfileDraftOut,
+  type TutorOnboardingOut,
 } from "@/lib/api";
 
 const TARGET_LANGUAGES = [
@@ -253,8 +255,8 @@ export default function PreplyOnboardingPage() {
   const resultRef = useRef<HTMLDivElement>(null);
 
   const [isAuthed, setIsAuthed] = useState<boolean>(false);
-  const [phone, setPhone] = useState("+989037520485");
-  const [fullName, setFullName] = useState("مهدیه هادی تقی");
+  const [phone, setPhone] = useState("");
+  const [fullName, setFullName] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
@@ -312,30 +314,112 @@ export default function PreplyOnboardingPage() {
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<ProfileDraftOut | null>(null);
 
+  const hydrateOnboarding = (saved: TutorOnboardingOut | null) => {
+    if (!saved) return;
+    if (saved.target_language) setTargetLang(saved.target_language);
+    if (saved.native_language) setNativeLang(saved.native_language);
+    if (Array.isArray(saved.spoken_languages) && saved.spoken_languages.length > 0) {
+      setSpokenLanguages(saved.spoken_languages);
+    }
+    if (saved.region_country) setRegionCountry(saved.region_country);
+    if (saved.timezone) setTimezone(saved.timezone);
+    setIsNative(Boolean(saved.is_native_speaker));
+    if (typeof saved.preply_review_count === "number") {
+      setReviews(saved.preply_review_count);
+    }
+    if (typeof saved.weekly_hours_available === "number") {
+      setWeeklyHours(saved.weekly_hours_available);
+    }
+    setPreplyProfileUrl(saved.preply_profile_url || "");
+    if (Array.isArray(saved.target_audience) && saved.target_audience.length > 0) {
+      setTargetAudience(saved.target_audience);
+    }
+    if (Array.isArray(saved.target_levels) && saved.target_levels.length > 0) {
+      setTargetLevels(saved.target_levels);
+    }
+    if (Array.isArray(saved.specialties) && saved.specialties.length > 0) {
+      setSpecialties(saved.specialties);
+    }
+    if (Array.isArray(saved.certifications)) {
+      setCertificationsText(saved.certifications.join("، "));
+    }
+    setMethodology(saved.teaching_methodology || "");
+    if (saved.tone_preference) setTonePreference(saved.tone_preference);
+    setExperience(saved.experience_summary || "");
+    setUniqueStoryHook(saved.unique_story_hook || "");
+    setExistingHeadline(saved.existing_headline || "");
+    setExistingBio(saved.existing_bio || "");
+    if (saved.last_live_market) {
+      setPreviewMarket(saved.last_live_market);
+    }
+  };
+
+  const buildOnboardingPayload = () => {
+    const parsedCerts = certificationsText
+      .split(/[،,]/)
+      .map((c) => c.trim())
+      .filter(Boolean);
+    return {
+      target_language: targetLang,
+      native_language: nativeLang,
+      spoken_languages: spokenLanguages,
+      region_country: regionCountry,
+      timezone,
+      is_native_speaker: isNative,
+      experience_summary: experience,
+      certifications: parsedCerts,
+      preply_review_count: reviews,
+      existing_headline: existingHeadline || undefined,
+      existing_bio: existingBio || undefined,
+      target_audience: targetAudience,
+      target_levels: targetLevels,
+      specialties,
+      teaching_methodology: methodology,
+      unique_story_hook: uniqueStoryHook,
+      tone_preference: tonePreference,
+      weekly_hours_available: weeklyHours,
+      preply_profile_url: preplyProfileUrl || undefined,
+    };
+  };
+
+  const loadSavedUserProfile = async () => {
+    const [savedOnboarding, latestDraft] = await Promise.all([
+      getPreplyOnboarding().catch(() => null),
+      getLatestPreplyProfile().catch(() => null),
+    ]);
+    hydrateOnboarding(savedOnboarding);
+    if (latestDraft) {
+      setDraft(latestDraft);
+      if (latestDraft.live_market) setPreviewMarket(latestDraft.live_market);
+    }
+  };
+
   useEffect(() => {
     const authed = Boolean(getStoredToken());
     setIsAuthed(authed);
     const params = new URLSearchParams(window.location.search);
     const qLang = params.get("lang");
     const qExp = params.get("exp");
-    if (qLang) setTargetLang(qLang);
-    if (qExp) setExperience(qExp);
 
     if (authed) {
-      getLatestPreplyProfile()
-        .then((latest) => {
-          if (latest) {
-            setDraft(latest);
-            if (latest.live_market) setPreviewMarket(latest.live_market);
-          }
-        })
-        .catch(() => {
-          // Ignore if no previous draft
-        });
+      loadSavedUserProfile().finally(() => {
+        if (qLang) setTargetLang(qLang);
+        if (qExp) setExperience(qExp);
+      });
+    } else {
+      if (qLang) setTargetLang(qLang);
+      if (qExp) setExperience(qExp);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const goToStep = (next: 1 | 2 | 3) => {
+    // Auto-save current interview progress in the background so users never lose inputs
+    if (isAuthed) {
+      savePreplyOnboarding(buildOnboardingPayload()).catch(() => {
+        // Non-blocking background save
+      });
+    }
     setStep(next);
     if (formTopRef.current) {
       const top = formTopRef.current.getBoundingClientRect().top + window.scrollY - 76;
@@ -396,11 +480,7 @@ export default function PreplyOnboardingPage() {
     try {
       await verifyOtp(phone, otpCode, fullName);
       setIsAuthed(true);
-      const latest = await getLatestPreplyProfile().catch(() => null);
-      if (latest) {
-        setDraft(latest);
-        if (latest.live_market) setPreviewMarket(latest.live_market);
-      }
+      await loadSavedUserProfile();
     } catch (err) {
       setError(err instanceof Error ? err.message : "کد تایید نامعتبر است");
     } finally {
@@ -433,32 +513,7 @@ export default function PreplyOnboardingPage() {
     setError(null);
     setLoading(true);
     try {
-      const parsedCerts = certificationsText
-        .split(/[،,]/)
-        .map((c) => c.trim())
-        .filter(Boolean);
-
-      await savePreplyOnboarding({
-        target_language: targetLang,
-        native_language: nativeLang,
-        spoken_languages: spokenLanguages,
-        region_country: regionCountry,
-        timezone,
-        is_native_speaker: isNative,
-        experience_summary: experience,
-        certifications: parsedCerts,
-        preply_review_count: reviews,
-        existing_headline: existingHeadline || undefined,
-        existing_bio: existingBio || undefined,
-        target_audience: targetAudience,
-        target_levels: targetLevels,
-        specialties,
-        teaching_methodology: methodology,
-        unique_story_hook: uniqueStoryHook,
-        tone_preference: tonePreference,
-        weekly_hours_available: weeklyHours,
-        preply_profile_url: preplyProfileUrl || undefined,
-      });
+      await savePreplyOnboarding(buildOnboardingPayload());
 
       const generated = await generatePreplyProfile({
         existing_headline: existingHeadline || undefined,
