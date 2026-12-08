@@ -1,4 +1,5 @@
 import json
+import re
 from typing import Any
 
 import redis.asyncio as aioredis
@@ -36,6 +37,29 @@ from app.schemas.preply_module2_3 import (
 from app.services.arvan_router import ArvanCloudRouter, ModelTask
 from app.services.policy_guardrail import check_text_policy
 from app.services.quota_service import reserve_module_quota
+
+
+def _extract_json_value(raw: str) -> Any | None:
+    """Robustly extracts a JSON array or object even when wrapped in markdown fences."""
+    text = (raw or "").strip()
+    if not text:
+        return None
+    fenced = re.search(r"```(?:json)?\s*([\s\S]*?)```", text, re.IGNORECASE)
+    if fenced:
+        text = fenced.group(1).strip()
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
+    for open_ch, close_ch in (("[", "]"), ("{", "}")):
+        start = text.find(open_ch)
+        end = text.rfind(close_ch)
+        if start != -1 and end > start:
+            try:
+                return json.loads(text[start : end + 1])
+            except json.JSONDecodeError:
+                continue
+    return None
 
 
 def _fallback_chat_replies(student_msg: str, target_lang: str, student_name: str | None) -> list[dict[str, str]]:
@@ -88,11 +112,18 @@ async def generate_safe_chat_replies(
 
     router = ArvanCloudRouter()
     system_prompt = (
-        "You are Veloa Preply Chat Copilot. Generate 3 concise, warm, professional reply options in JSON list "
-        "[{label, strategy, text}] that qualify the student's goal & commitment before a trial lesson. "
+        "You are Veloa Preply Chat Copilot. Return ONLY a raw JSON array (no markdown fences) of 3 concise, warm, "
+        "professional reply options: "
+        '[{"label": "short Persian label explaining strategy", "strategy": "pre_trial_qualifier|direct_trial_invite|structured_pro", '
+        '"text": "reply written in the natural language of the student message / target language"}]. '
+        "Qualify the student's goal & commitment before a trial lesson. "
         "STRICT RULE: NEVER include phone numbers, emails, URLs, social media handles, or off-platform payment/chat suggestions."
     )
-    user_prompt = f"Target language: {target_lang}. Student message: {payload.student_message}"
+    user_prompt = (
+        f"Target language taught: {target_lang}. "
+        f"Student name: {payload.student_name or 'Student'}. "
+        f"Student message: {payload.student_message}"
+    )
 
     llm_res = await router.complete_chat(
         db=db,
@@ -103,20 +134,21 @@ async def generate_safe_chat_replies(
         model_tier=reservation.model_tier,
         system_prompt=system_prompt,
         user_prompt=user_prompt,
-        max_tokens=500,
+        max_tokens=900,
     )
 
     raw_options: list[dict[str, str]]
     if llm_res.is_mock:
         raw_options = _fallback_chat_replies(payload.student_message, target_lang, payload.student_name)
     else:
-        try:
-            parsed = json.loads(llm_res.content)
-            raw_options = parsed if isinstance(parsed, list) and parsed else _fallback_chat_replies(
-                payload.student_message, target_lang, payload.student_name
-            )
-        except json.JSONDecodeError:
-            raw_options = _fallback_chat_replies(payload.student_message, target_lang, payload.student_name)
+        parsed = _extract_json_value(llm_res.content)
+        if isinstance(parsed, dict) and isinstance(parsed.get("replies"), list):
+            parsed = parsed["replies"]
+        raw_options = (
+            parsed
+            if isinstance(parsed, list) and parsed and all(isinstance(x, dict) and x.get("text") for x in parsed)
+            else _fallback_chat_replies(payload.student_message, target_lang, payload.student_name)
+        )
 
     # Mandatory deterministic Policy Guardrail on every reply
     checked_options: list[ChatReplyOption] = []
@@ -304,6 +336,12 @@ async def generate_trial_blueprint(
         amount=1,
     )
 
+    prof = (await db.execute(select(TutorProfile).where(TutorProfile.user_id == user.id))).scalar_one_or_none()
+    target_lang = _lang_name(prof.target_language) if prof else "English"
+    dur = payload.duration_minutes
+    is_short = dur <= 30
+    goal_label = student.goal_summary or "تقویت مکالمه و اعتمادبه‌نفس"
+
     router = ArvanCloudRouter()
     llm_res = await router.complete_chat(
         db=db,
@@ -312,16 +350,21 @@ async def generate_trial_blueprint(
         module_code="mod_3_crm",
         task=ModelTask.CRM_PLAN,
         model_tier=reservation.model_tier,
-        system_prompt="Create a structured Preply Trial Lesson Blueprint.",
-        user_prompt=f"Student: {student.display_name}, Level: {student.cefr_level}, Goal: {student.goal_summary}, Duration: {payload.duration_minutes}m",
-        max_tokens=600,
+        system_prompt=(
+            "You are Veloa Preply Trial Conversion Architect. Return ONLY a raw JSON object (no markdown fences) with:\n"
+            '{"blocks": [{"minute_range": "00:00 – 05:00", "title": "Persian title", '
+            '"script_prompts": ["specific actionable prompt in Persian + target-language sample phrase"], '
+            '"goal": "Persian conversion goal"}], "conversion_tip": "specific Persian conversion tip"}.\n'
+            "Create 3 tailored time-boxed blocks totaling the exact lesson duration, directly customized to the student's CEFR level, target language, and goal."
+        ),
+        user_prompt=(
+            f"Target Language: {target_lang}, Student: {student.display_name}, "
+            f"Level: {student.cefr_level or 'A2'}, Goal: {goal_label}, Duration: {dur} minutes."
+        ),
+        max_tokens=1100,
     )
 
-    dur = payload.duration_minutes
-    is_short = dur <= 30
-    goal_label = student.goal_summary or "تقویت مکالمه و اعتمادبه‌نفس"
-
-    blocks = [
+    fallback_blocks = [
         TrialBlueprintBlock(
             minute_range="00:00 – 05:00" if is_short else "00:00 – 10:00",
             title="یخ‌شکنی و کشف درد اصلی شاگرد",
@@ -350,6 +393,31 @@ async def generate_trial_blueprint(
             goal="تبدیل جلسه Trial به اشتراک ۲۸ روزه (>50% هدف Super Tutor)",
         ),
     ]
+    conversion_tip = (
+        "بلافاصله پس از پایان کلاس، برنامه مطالعاتی زیر ۲۴ ساعت را ارسال کنید تا شاخص Trial Follow-up (>80%) و نرخ تبدیل بالا بماند."
+    )
+
+    blocks = fallback_blocks
+    if not llm_res.is_mock:
+        parsed = _extract_json_value(llm_res.content)
+        if isinstance(parsed, dict) and isinstance(parsed.get("blocks"), list) and parsed["blocks"]:
+            ai_blocks: list[TrialBlueprintBlock] = []
+            for item in parsed["blocks"]:
+                if isinstance(item, dict) and item.get("title"):
+                    prompts_raw = item.get("script_prompts") or []
+                    prompts = [str(p) for p in prompts_raw if str(p).strip()] or [str(item.get("goal", ""))]
+                    ai_blocks.append(
+                        TrialBlueprintBlock(
+                            minute_range=str(item.get("minute_range", "00:00 – 10:00")),
+                            title=str(item.get("title")),
+                            script_prompts=prompts,
+                            goal=str(item.get("goal", "")),
+                        )
+                    )
+            if ai_blocks:
+                blocks = ai_blocks
+            if isinstance(parsed.get("conversion_tip"), str) and parsed["conversion_tip"].strip():
+                conversion_tip = parsed["conversion_tip"].strip()
 
     lesson = Lesson(
         user_id=user.id,
@@ -369,7 +437,7 @@ async def generate_trial_blueprint(
         student_id=student.id,
         duration_minutes=dur,
         blocks=blocks,
-        conversion_tip="بلافاصله پس از پایان کلاس، برنامه مطالعاتی زیر ۲۴ ساعت را ارسال کنید تا شاخص Trial Follow-up (>80%) و نرخ تبدیل بالا بماند.",
+        conversion_tip=conversion_tip,
         quota_remaining=reservation.remaining_after,
         model_used=llm_res.model_id,
     )
@@ -389,6 +457,9 @@ async def generate_post_trial_followup(
 
     student = (await db.execute(select(Student).where(Student.id == lesson.student_id))).scalar_one()
 
+    prof = (await db.execute(select(TutorProfile).where(TutorProfile.user_id == user.id))).scalar_one_or_none()
+    target_lang = _lang_name(prof.target_language) if prof else "English"
+
     router = ArvanCloudRouter()
     llm_res = await router.complete_chat(
         db=db,
@@ -396,10 +467,20 @@ async def generate_post_trial_followup(
         agent_code="preply_tutor",
         module_code="mod_3_crm",
         task=ModelTask.CRM_PLAN,
-        model_tier="economic",
-        system_prompt="Build a concise 24h Preply post-trial study plan and warm follow-up message with zero external links or contact details.",
-        user_prompt=f"Student: {student.display_name}, Notes: {payload.tutor_notes}",
-        max_tokens=500,
+        model_tier="strong",
+        system_prompt=(
+            "You are Veloa Preply Post-Trial Coach. Return ONLY a raw JSON object (no markdown fences) with:\n"
+            '{"followup_message": "warm personalized message in the target language with 4-week roadmap and NO external links/contact details", '
+            '"vocabulary_list": [{"term": "phrase", "note": "short explanation"}], '
+            '"grammar_fixes": [{"mistake": "learner error", "correction": "natural form"}], '
+            '"homework_plan": "concrete 15-min homework task"}'
+        ),
+        user_prompt=(
+            f"Target Language: {target_lang}, Student: {student.display_name}, "
+            f"Level: {student.cefr_level or 'A2'}, Goal: {student.goal_summary or 'Speaking'}, "
+            f"Tutor trial notes: {payload.tutor_notes}"
+        ),
+        max_tokens=900,
     )
 
     followup_msg = (
@@ -409,8 +490,6 @@ async def generate_post_trial_followup(
         f"- Week 3–4: Real-life roleplays tailored to your exact goal\n\n"
         f"I recommend 2 lessons per week on Preply to keep steady momentum. Ready whenever you'd like to activate your subscription!"
     )
-    policy = check_text_policy(followup_msg, agent_code="preply_tutor")
-
     vocab = [
         {"term": "Key Phrase #1", "note": "Extracted from tutor trial notes"},
         {"term": "Key Phrase #2", "note": "Natural expression to reuse next lesson"},
@@ -420,6 +499,28 @@ async def generate_post_trial_followup(
         f"Prepare 5 short sentences using today's feedback ({payload.tutor_notes[:90]}) "
         f"so we can review them in the first 5 minutes of our next session."
     )
+
+    if not llm_res.is_mock:
+        parsed = _extract_json_value(llm_res.content)
+        if isinstance(parsed, dict):
+            if isinstance(parsed.get("followup_message"), str) and parsed["followup_message"].strip():
+                followup_msg = parsed["followup_message"].strip()
+            if isinstance(parsed.get("vocabulary_list"), list) and parsed["vocabulary_list"]:
+                vocab = [
+                    {"term": str(v.get("term", "")), "note": str(v.get("note", ""))}
+                    for v in parsed["vocabulary_list"]
+                    if isinstance(v, dict) and v.get("term")
+                ] or vocab
+            if isinstance(parsed.get("grammar_fixes"), list) and parsed["grammar_fixes"]:
+                fixes = [
+                    {"mistake": str(g.get("mistake", "")), "correction": str(g.get("correction", ""))}
+                    for g in parsed["grammar_fixes"]
+                    if isinstance(g, dict) and g.get("mistake")
+                ] or fixes
+            if isinstance(parsed.get("homework_plan"), str) and parsed["homework_plan"].strip():
+                homework = parsed["homework_plan"].strip()
+
+    policy = check_text_policy(followup_msg, agent_code="preply_tutor")
 
     existing_summary = (
         await db.execute(select(LessonSummary).where(LessonSummary.lesson_id == lesson.id))

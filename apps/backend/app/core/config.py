@@ -26,13 +26,13 @@ class Settings(BaseSettings):
     ARVAN_AUTH_PREFIX: str = "apikey"
 
     # Confirmed ArvanCloud Model Bazaar IDs
-    MODEL_ECON_STRATEGY: str = "DeepSeek-V4.1-Flash"
-    MODEL_ECON_FAST: str = "GPT-5-Nano"
-    MODEL_ECON_CRM: str = "DeepSeek-V4-Flash"
+    MODEL_ECON_STRATEGY: str = "GPT-6-Luna"
+    MODEL_ECON_FAST: str = "Gemini-2.5-Flash-lite"
+    MODEL_ECON_CRM: str = "GPT-6-Luna"
 
     MODEL_STRONG_STRATEGY: str = "Claude-Sonnet-5.5"
     MODEL_STRONG_FAST: str = "Claude-Haiku-5.5"
-    MODEL_STRONG_CRM: str = "Gemini-2.5-Pro"
+    MODEL_STRONG_CRM: str = "Claude-Sonnet-5.5"
 
     MODEL_EMBEDDING: str = "Bge-m3"
     MODEL_STT: str = "Whisper-1"

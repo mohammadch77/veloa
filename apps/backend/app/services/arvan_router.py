@@ -1,14 +1,18 @@
 from dataclasses import dataclass
 from enum import Enum
 import io
+import logging
 import math
 from typing import Any
 
-from openai import AsyncOpenAI
+from fastapi import HTTPException, status
+from openai import APIConnectionError, APIStatusError, APITimeoutError, AsyncOpenAI
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.models.entities import UsageLedger
+
+logger = logging.getLogger(__name__)
 
 
 class ModelTask(str, Enum):
@@ -97,6 +101,28 @@ class ArvanCloudRouter:
             }
         return mapping[task]
 
+    def resolve_fallback_chain(self, task: ModelTask, model_tier: str = "economic") -> list[str]:
+        primary = self.resolve_model(task=task, model_tier=model_tier)
+        if model_tier.lower() == "strong":
+            backups = [
+                "Claude-Sonnet-5.5",
+                "Claude-Haiku-5.5",
+                "GPT-6-Luna",
+                "Gemini-2.5-Flash-lite",
+            ]
+        else:
+            backups = [
+                "Gemini-2.5-Flash-lite",
+                "GPT-6-Luna",
+                "Claude-Haiku-5.5",
+                "DeepSeek-V4.1-Flash",
+            ]
+        chain: list[str] = []
+        for m in [primary, *backups]:
+            if m and m not in chain:
+                chain.append(m)
+        return chain
+
     def _get_client(self) -> AsyncOpenAI:
         s = self.settings
         sig = (s.ARVAN_BASE_URL, s.ARVAN_API_KEY, s.ARVAN_AUTH_PREFIX)
@@ -155,38 +181,68 @@ class ArvanCloudRouter:
             )
 
         client = self._get_client()
-        response: Any = await client.chat.completions.create(
-            model=model_id,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-            temperature=temperature,
-            max_tokens=max_tokens,
-        )
-        content = response.choices[0].message.content or ""
-        in_tok = getattr(response.usage, "prompt_tokens", 0) or 0
-        out_tok = getattr(response.usage, "completion_tokens", 0) or 0
-        cost_irr = estimate_cost_irr(model_id, in_tok, out_tok)
+        candidates = self.resolve_fallback_chain(task=task, model_tier=model_tier)
+        last_error: Exception | None = None
 
-        await self._record_usage(
-            db=db,
-            user_id=user_id,
-            agent_code=agent_code,
-            module_code=module_code,
-            model_id=model_id,
-            input_tokens=in_tok,
-            output_tokens=out_tok,
-            cost_irr=cost_irr,
-        )
-        return LLMResult(
-            content=content,
-            model_id=model_id,
-            input_tokens=in_tok,
-            output_tokens=out_tok,
-            estimated_cost_irr=cost_irr,
-            is_mock=False,
-        )
+        for candidate_model in candidates:
+            try:
+                response: Any = await client.chat.completions.create(
+                    model=candidate_model,
+                    messages=[
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_prompt},
+                    ],
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                )
+                content = (response.choices[0].message.content or "").strip()
+                if not content:
+                    logger.warning(
+                        "ArvanCloud model %s returned empty content for %s; failing over.",
+                        candidate_model,
+                        module_code,
+                    )
+                    continue
+
+                in_tok = getattr(response.usage, "prompt_tokens", 0) or 0
+                out_tok = getattr(response.usage, "completion_tokens", 0) or 0
+                cost_irr = estimate_cost_irr(candidate_model, in_tok, out_tok)
+
+                await self._record_usage(
+                    db=db,
+                    user_id=user_id,
+                    agent_code=agent_code,
+                    module_code=module_code,
+                    model_id=candidate_model,
+                    input_tokens=in_tok,
+                    output_tokens=out_tok,
+                    cost_irr=cost_irr,
+                )
+                return LLMResult(
+                    content=content,
+                    model_id=candidate_model,
+                    input_tokens=in_tok,
+                    output_tokens=out_tok,
+                    estimated_cost_irr=cost_irr,
+                    is_mock=False,
+                )
+            except (APIStatusError, APITimeoutError, APIConnectionError) as exc:
+                last_error = exc
+                logger.warning(
+                    "ArvanCloud model %s failed (%s) for %s; trying next fallback model.",
+                    candidate_model,
+                    str(exc)[:180],
+                    module_code,
+                )
+                continue
+
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "در حال حاضر سرویس مدل هوش مصنوعی آروان‌کلاد به‌طور موقت پاسخ نداد. "
+                "لطفاً چند ثانیه دیگر دوباره تلاش کنید."
+            ),
+        ) from last_error
 
     async def transcribe_ephemeral_audio(
         self,
