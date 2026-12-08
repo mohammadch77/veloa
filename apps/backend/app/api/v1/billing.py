@@ -17,7 +17,7 @@ from app.schemas.billing import (
     VerifyPaymentRequest,
 )
 from app.services.billing_service import (
-    PREPLY_MODULAR_CATALOG,
+    PRIMARY_WALLET_CATALOG,
     initiate_modular_checkout,
     is_eligible_for_72h_mod1_bonus,
     verify_and_fulfill_payment,
@@ -36,7 +36,7 @@ async def get_billing_catalog(
     is_strong = model_tier == "strong"
 
     items: list[CatalogSKUOut] = []
-    for sku in PREPLY_MODULAR_CATALOG.values():
+    for sku in PRIMARY_WALLET_CATALOG.values():
         irr = sku.price_irr_strong if is_strong else sku.price_irr_economic
         usd_cents = sku.price_usd_cents_strong if is_strong else sku.price_usd_cents_econ
         items.append(
@@ -48,6 +48,8 @@ async def get_billing_catalog(
                 price_toman=irr // 10,
                 price_irr=irr,
                 price_usd=round(usd_cents / 100.0, 2),
+                tokens_granted=sku.tokens_granted,
+                badge_fa=sku.badge_fa,
             )
         )
 
@@ -56,9 +58,7 @@ async def get_billing_catalog(
         model_tier=model_tier,
         eligible_for_72h_mod1_bonus=eligible_72h,
         bonus_message_fa=(
-            "هدیه ۷۲ ساعت اول فعال است: با خرید بسته رشد ماهانه (ماژول ۲+۳)، کل ماژول ۱ به‌صورت رایگان باز می‌شود!"
-            if eligible_72h
-            else "ماژول‌های مورد نیازتان را به‌صورت یک‌باره، ماهانه یا بسته ساعتی انتخاب کنید."
+            "همه پلن‌ها شامل دسترسی کامل به هر ۴ ماژول + سوییچ آزاد بین مدل اقتصادی و قوی هستند. هر ۱ توکن ولوآ = ۱۰۰ تومان."
         ),
         items=items,
     )

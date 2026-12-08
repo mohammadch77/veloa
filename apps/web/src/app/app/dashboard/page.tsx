@@ -754,25 +754,31 @@ export default function CustomerDashboardPage() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-white/[0.07] bg-[#0f0f12] p-5 transition hover:border-white/[0.14]">
+                <div className="rounded-2xl border border-amber-400/25 bg-[#0f0f12] p-5 transition hover:border-amber-400/45">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-[#9e93a8]">
-                      سهمیه چت و پردازش AI
+                      کیف‌پول توکن داخلی ولوآ
                     </span>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-purple-500/25 bg-purple-500/10 text-[#d7b8ff]">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-500/25 bg-amber-500/12 text-amber-300">
                       <Sparkles className="h-4 w-4" />
                     </span>
                   </div>
-                  <div className="tabular-nums mt-3 text-2xl font-black text-white">
-                    {data.kpis.chat_quota_remaining.toLocaleString("fa-IR")}{" "}
+                  <div className="tabular-nums mt-3 text-2xl font-black text-amber-200">
+                    {(data.wallet?.token_balance ?? 0).toLocaleString("fa-IR")}{" "}
                     <span className="text-xs font-bold text-[#8a8298]">
-                      واحد
+                      توکن
                     </span>
                   </div>
-                  <div className="mt-2 flex items-center gap-2 text-[11px] text-[#8a8298]">
+                  <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#8a8298]">
                     <span className="rounded-full bg-purple-500/15 px-2 py-0.5 font-bold text-[#e2b6ff]">
-                      {data.kpis.total_ai_calls} درخواست ثبت‌شده
+                      مصرف‌شده: {(data.wallet?.total_tokens_spent ?? 0).toLocaleString("fa-IR")} توکن
                     </span>
+                    <Link
+                      href="/app/preply/billing"
+                      className="font-extrabold text-amber-300 hover:underline"
+                    >
+                      + شارژ توکن
+                    </Link>
                   </div>
                 </div>
 
@@ -981,12 +987,20 @@ export default function CustomerDashboardPage() {
                               <span>{formatDateFa(act.created_at)}</span>
                             </div>
                           </div>
-                          <div className="tabular-nums shrink-0 text-left text-[11px] font-bold text-[#b7aac6]">
-                            {act.audio_seconds > 0
-                              ? `${act.audio_seconds} ثانیه صوت`
-                              : `${(
-                                  act.input_tokens + act.output_tokens
-                                ).toLocaleString("fa-IR")} توکن`}
+                          <div className="tabular-nums shrink-0 text-left">
+                            {typeof act.veloa_tokens_charged === "number" &&
+                            act.veloa_tokens_charged > 0 ? (
+                              <div className="text-xs font-black text-amber-300">
+                                −{act.veloa_tokens_charged.toLocaleString("fa-IR")} توکن
+                              </div>
+                            ) : null}
+                            <div className="text-[10px] font-bold text-[#8a8298]">
+                              {act.audio_seconds > 0
+                                ? `${act.audio_seconds} ثانیه صوت`
+                                : `${(
+                                    act.input_tokens + act.output_tokens
+                                  ).toLocaleString("fa-IR")} توکن مدل`}
+                            </div>
                           </div>
                         </div>
                       ))}

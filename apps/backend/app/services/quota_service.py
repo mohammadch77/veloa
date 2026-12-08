@@ -220,10 +220,53 @@ async def reserve_module_quota(
     amount: int = 1,
 ) -> QuotaReservation:
     """
-    Finds the highest-priority active entitlement for (user_id, agent_code, module_code)
-    and atomically reserves `amount` units in Redis before synchronizing to PostgreSQL.
-    Priority: paid plans > trial_72h_boost > free_forever.
+    Unified Veloa Token Wallet Gate:
+    Every user with positive `token_balance` can use all 4 modules and switch freely
+    between Economic and Strong models. Exact Veloa Tokens are deducted per real
+    ArvanCloud usage cost inside `ArvanCloudRouter` (50% guaranteed gross margin).
     """
+    _ = redis_client
+    if amount <= 0:
+        raise ValueError("Quota reservation amount must be positive")
+
+    user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="حساب کاربری یافت نشد.",
+        )
+
+    if int(user.token_balance or 0) <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail=(
+                "موجودی توکن ولوآ شما به پایان رسیده است. "
+                "برای ادامه استفاده از ماژول‌ها، از بخش اشتراک و شارژ کیف‌پول، پلن ماهانه یا بسته توکن تهیه کنید."
+            ),
+        )
+
+    tier = (user.preferred_model_tier or "economic").lower()
+    if tier not in ("economic", "strong"):
+        tier = "economic"
+
+    return QuotaReservation(
+        entitlement_id=f"wallet:{user.id}:{module_code}",
+        agent_code=agent_code,
+        module_code=module_code,
+        model_tier=tier,
+        audio_engine="whisper_1" if module_code == "mod_4_live_audio" else "none",
+        remaining_after=int(user.token_balance),
+    )
+
+
+async def _legacy_reserve_module_quota_unused(
+    db: AsyncSession,
+    redis_client: aioredis.Redis,
+    user_id: str,
+    agent_code: str,
+    module_code: str,
+    amount: int = 1,
+) -> QuotaReservation:
     if amount <= 0:
         raise ValueError("Quota reservation amount must be positive")
 

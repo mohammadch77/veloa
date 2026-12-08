@@ -467,7 +467,7 @@ async def generate_post_trial_followup(
         agent_code="preply_tutor",
         module_code="mod_3_crm",
         task=ModelTask.CRM_PLAN,
-        model_tier="strong",
+        model_tier=(user.preferred_model_tier or "economic"),
         system_prompt=(
             "You are Veloa Preply Post-Trial Coach. Return ONLY a raw JSON object (no markdown fences) with:\n"
             '{"followup_message": "warm personalized message in the target language with 4-week roadmap and NO external links/contact details", '

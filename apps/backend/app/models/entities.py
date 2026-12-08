@@ -40,6 +40,8 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(String(120), nullable=False)
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     referral_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    token_balance: Mapped[int] = mapped_column(Integer, nullable=False, default=120)
+    preferred_model_tier: Mapped[str] = mapped_column(String(20), nullable=False, default="economic")
     ui_locale: Mapped[str] = mapped_column(String(10), nullable=False, default="fa")
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
     trial_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -201,6 +203,7 @@ class UsageLedger(Base):
     output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     audio_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     estimated_cost_irr: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    veloa_tokens_charged: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 

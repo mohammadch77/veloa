@@ -224,6 +224,9 @@ async def upsert_tutor_onboarding(
 
 
 async def _has_paid_mod1_access(db: AsyncSession, user_id: str) -> bool:
+    user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+    if user is not None and int(user.token_balance or 0) > 0:
+        return True
     stmt = (
         select(ModuleEntitlement)
         .join(Subscription, ModuleEntitlement.subscription_id == Subscription.id)
@@ -391,6 +394,8 @@ async def _call_llm_with_resilience(
             temperature=temperature,
             max_tokens=max_tokens,
         )
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.warning("Primary ArvanCloud model (%s/%s) failed: %s — retrying fallback tier", model_tier, task, exc)
         fallback_tier = "economic" if model_tier == "strong" else "strong"
@@ -693,7 +698,7 @@ async def refine_profile_section(
         user_id=user.id,
         module_code="mod_1_profile",
         task=ModelTask.STRATEGY,
-        model_tier=draft.model_tier or "strong",
+        model_tier=(user.preferred_model_tier or "economic"),
         system_prompt=system_prompt,
         user_prompt=user_prompt,
         temperature=0.55,

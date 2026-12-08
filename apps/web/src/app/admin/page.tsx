@@ -140,6 +140,7 @@ export default function AdminControlCenterPage() {
     "free" | "mod1_only" | "growth_bundle" | "full_all_modules"
   >("full_all_modules");
   const [provDays, setProvDays] = useState(30);
+  const [provTokens, setProvTokens] = useState(3000);
   const [provisioning, setProvisioning] = useState(false);
   const [busyActionId, setBusyActionId] = useState<string | null>(null);
 
@@ -247,6 +248,7 @@ export default function AdminControlCenterPage() {
         model_tier: provTier,
         plan_preset: provPreset,
         duration_days: provDays,
+        grant_tokens: provTokens,
       });
       setNotice(
         `${res.created ? "کاربر جدید ساخته شد" : "اشتراک کاربر ارتقا یافت"}: ${res.full_name} (${res.phone_e164})`
@@ -1162,8 +1164,13 @@ export default function AdminControlCenterPage() {
                               : u.sub_status}
                           </div>
                         </td>
-                        <td className="tabular-nums px-4 py-3.5 font-bold text-white">
-                          {u.active_modules.length} ماژول
+                        <td className="tabular-nums px-4 py-3.5">
+                          <div className="font-extrabold text-amber-300">
+                            {(u.token_balance ?? 0).toLocaleString("fa-IR")} توکن
+                          </div>
+                          <div className="text-[10px] text-[#8a8298]">
+                            {u.active_modules.length} ماژول
+                          </div>
                         </td>
                         <td className="tabular-nums px-4 py-3.5">
                           <div className="font-bold text-white">
@@ -2138,6 +2145,24 @@ export default function AdminControlCenterPage() {
                   <option value="mod1_only">فقط ماژول ۱ (استودیو پروفایل)</option>
                   <option value="free">حالت پایه / رایگان</option>
                 </select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
+                  افزودن توکن به کیف‌پول کاربر (Grant Veloa Tokens)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={500000}
+                  step={100}
+                  value={provTokens}
+                  onChange={(e) => setProvTokens(Math.max(0, Number(e.target.value) || 0))}
+                  className="veloa-input w-full rounded-xl px-3.5 py-2.5 text-xs"
+                />
+                <p className="mt-1 text-[10px] text-[#8a8298]">
+                  هر ۱٬۰۰۰ توکن ≈ ۵۰٬۰۰۰ تومان سقف هزینه واقعی آروان‌کلاد (۱۰۰٬۰۰۰ تومان ارزش فروش).
+                </p>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">

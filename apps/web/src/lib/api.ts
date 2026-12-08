@@ -505,11 +505,13 @@ export interface EntitlementOut {
 export interface CatalogSKUOut {
   sku: string;
   title_fa: string;
-  layer: "one_time" | "monthly" | "metered_pack";
+  layer: "subscription" | "token_topup" | "one_time" | "monthly" | "metered_pack";
   description_fa: string;
   price_toman: number;
   price_irr: number;
   price_usd: number;
+  tokens_granted?: number;
+  badge_fa?: string | null;
 }
 
 export interface CatalogResponse {
@@ -706,6 +708,14 @@ export interface CustomerDashboardOut {
     ui_locale: string;
     created_at: string | null;
   };
+  wallet?: {
+    token_balance: number;
+    token_value_toman: number;
+    preferred_model_tier: "economic" | "strong" | string;
+    total_tokens_spent: number;
+    active_strong_model: string;
+    active_econ_model: string;
+  };
   active_plan: {
     model_tier: "economic" | "strong" | string;
     plan_mode: string;
@@ -754,6 +764,7 @@ export interface CustomerDashboardOut {
     input_tokens: number;
     output_tokens: number;
     audio_seconds: number;
+    veloa_tokens_charged?: number;
     created_at: string | null;
   }[];
   daily_usage_7d: { date: string; calls: number; tokens: number }[];
@@ -793,6 +804,7 @@ export interface AdminOverviewOut {
     full_name: string;
     phone_e164: string;
     created_at: string | null;
+    token_balance?: number;
     model_tier: string;
     plan_mode: string;
     sub_status: string;
@@ -815,6 +827,7 @@ export interface AdminOverviewOut {
     output_tokens: number;
     audio_seconds: number;
     cost_toman: number;
+    veloa_tokens_charged?: number;
     created_at: string | null;
   }[];
 }
@@ -872,6 +885,7 @@ export async function adminProvisionUser(
     model_tier: "economic" | "strong";
     plan_preset: "free" | "mod1_only" | "growth_bundle" | "full_all_modules";
     duration_days: number;
+    grant_tokens?: number;
   }
 ) {
   return apiFetch<{

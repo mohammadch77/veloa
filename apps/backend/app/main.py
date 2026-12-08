@@ -20,13 +20,22 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Safe additive schema guard for password & referral_code on existing DBs
+    # Safe additive schema guard for password, referral_code, and Veloa Token Wallet
     async with engine.begin() as conn:
         await conn.execute(
             text("ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255)")
         )
         await conn.execute(
             text("ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code VARCHAR(32)")
+        )
+        await conn.execute(
+            text("ALTER TABLE users ADD COLUMN IF NOT EXISTS token_balance INTEGER NOT NULL DEFAULT 120")
+        )
+        await conn.execute(
+            text("ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_model_tier VARCHAR(20) NOT NULL DEFAULT 'economic'")
+        )
+        await conn.execute(
+            text("ALTER TABLE usage_ledger ADD COLUMN IF NOT EXISTS veloa_tokens_charged INTEGER NOT NULL DEFAULT 0")
         )
     yield
 

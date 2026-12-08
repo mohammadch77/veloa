@@ -24,6 +24,7 @@ interface NavUserState {
   fullName: string;
   modelTier: string;
   activeModulesCount: number;
+  tokenBalance: number;
 }
 
 const NAV_CACHE_KEY = "veloa_nav_user_state_v1";
@@ -34,6 +35,7 @@ const DEFAULT_NAV_USER: NavUserState = {
   fullName: "",
   modelTier: "economic",
   activeModulesCount: 0,
+  tokenBalance: 0,
 };
 
 const NAV_LINKS = [
@@ -105,6 +107,7 @@ export function Navbar() {
           fullName: res.user.full_name || "",
           modelTier: res.active_plan.model_tier || "economic",
           activeModulesCount: res.active_plan.active_modules_count || 0,
+          tokenBalance: res.wallet?.token_balance ?? 0,
         };
         if (!cancelled) {
           setNavUser(nextState);
@@ -324,6 +327,18 @@ export function Navbar() {
 
         {/* Left Action Buttons — Dynamic based on Purchased Plan Status */}
         <div className="flex items-center gap-2">
+          {navUser.loggedIn && (
+            <Link
+              href="/app/preply/billing"
+              title="موجودی کیف‌پول توکن ولوآ"
+              className="hidden items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-[11px] font-extrabold text-amber-200 transition hover:bg-amber-500/20 md:inline-flex"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+              <span className="tabular-nums">
+                {navUser.tokenBalance.toLocaleString("fa-IR")} توکن
+              </span>
+            </Link>
+          )}
           {navUser.hasPaidPlan ? (
             <>
               <Link

@@ -21,7 +21,8 @@ from app.models.entities import (
     UsageLedger,
     User,
 )
-from app.services.billing_service import PREPLY_MODULAR_CATALOG
+from app.services.arvan_router import VELOA_TOKEN_RETAIL_TOMAN
+from app.services.billing_service import PREPLY_MODULAR_CATALOG, fulfill_paid_transaction
 
 router = APIRouter(tags=["Dashboards (Customer & Admin)"])
 
@@ -86,7 +87,7 @@ async def get_customer_dashboard(
 
     paid_subs = [s for s in subs if s.plan_mode != "free_forever"]
     primary_sub = paid_subs[0] if paid_subs else (subs[0] if subs else None)
-    can_switch_tier = any(s.plan_mode == "dual_tier_all" for s in subs)
+    can_switch_tier = True
 
     # Active module entitlements
     ents = (
@@ -229,10 +230,17 @@ async def get_customer_dashboard(
             "input_tokens": r.input_tokens,
             "output_tokens": r.output_tokens,
             "audio_seconds": r.audio_seconds,
+            "veloa_tokens_charged": int(r.veloa_tokens_charged or 0),
             "created_at": r.created_at.isoformat() if r.created_at else None,
         }
         for r in usage_rows[:12]
     ]
+
+    total_tokens_spent = sum(int(r.veloa_tokens_charged or 0) for r in usage_rows)
+    cfg = get_settings()
+    active_tier = (current_user.preferred_model_tier or (primary_sub.model_tier if primary_sub else "economic")).lower()
+    if active_tier not in ("economic", "strong"):
+        active_tier = "economic"
 
     return {
         "user": {
@@ -242,12 +250,20 @@ async def get_customer_dashboard(
             "ui_locale": current_user.ui_locale,
             "created_at": current_user.created_at.isoformat() if current_user.created_at else None,
         },
+        "wallet": {
+            "token_balance": int(current_user.token_balance or 0),
+            "token_value_toman": VELOA_TOKEN_RETAIL_TOMAN,
+            "preferred_model_tier": active_tier,
+            "total_tokens_spent": total_tokens_spent,
+            "active_strong_model": cfg.MODEL_STRONG_STRATEGY,
+            "active_econ_model": cfg.MODEL_ECON_STRATEGY,
+        },
         "active_plan": {
-            "model_tier": primary_sub.model_tier if primary_sub else "economic",
+            "model_tier": active_tier,
             "plan_mode": primary_sub.plan_mode if primary_sub else "free_forever",
             "status": primary_sub.status if primary_sub else "active",
             "expires_at": primary_sub.expires_at.isoformat() if (primary_sub and primary_sub.expires_at) else None,
-            "active_modules_count": len(entitlements_out),
+            "active_modules_count": 4 if int(current_user.token_balance or 0) > 0 else len(entitlements_out),
             "can_switch_tier": can_switch_tier,
         },
         "kpis": {
@@ -298,26 +314,23 @@ async def switch_customer_model_tier(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
+    """Every authenticated user can freely switch between Economic and Strong models using their Veloa Token Wallet."""
+    current_user.preferred_model_tier = payload.model_tier
     subs = (
         await db.execute(
             select(Subscription).where(
                 Subscription.user_id == current_user.id,
                 Subscription.status == "active",
-                Subscription.plan_mode == "dual_tier_all",
             )
         )
     ).scalars().all()
-    if not subs:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="حساب شما مجوز تغییر دستی بین تیر اقتصادی و قوی را ندارد.",
-        )
     for sub in subs:
         sub.model_tier = payload.model_tier
     await db.commit()
     return {
         "ok": True,
         "model_tier": payload.model_tier,
+        "token_balance": int(current_user.token_balance or 0),
     }
 
 
@@ -332,6 +345,7 @@ class AdminProvisionUserRequest(BaseModel):
     model_tier: Literal["economic", "strong"] = "strong"
     plan_preset: Literal["free", "mod1_only", "growth_bundle", "full_all_modules"] = "full_all_modules"
     duration_days: int = Field(default=30, ge=1, le=365)
+    grant_tokens: int = Field(default=0, ge=0, le=500_000)
 
 
 class AdminOrderStatusUpdateRequest(BaseModel):
@@ -536,7 +550,8 @@ async def get_admin_overview(
                 "full_name": u.full_name,
                 "phone_e164": u.phone_e164,
                 "created_at": u.created_at.isoformat() if u.created_at else None,
-                "model_tier": sub.model_tier if sub else "economic",
+                "token_balance": int(u.token_balance or 0),
+                "model_tier": u.preferred_model_tier or (sub.model_tier if sub else "economic"),
                 "plan_mode": sub.plan_mode if sub else "free_forever",
                 "sub_status": sub.status if sub else "inactive",
                 "expires_at": sub.expires_at.isoformat() if (sub and sub.expires_at) else None,
@@ -587,6 +602,7 @@ async def get_admin_overview(
                 "output_tokens": r.output_tokens,
                 "audio_seconds": r.audio_seconds,
                 "cost_toman": int((r.estimated_cost_irr or 0) // 10),
+                "veloa_tokens_charged": int(r.veloa_tokens_charged or 0),
                 "created_at": r.created_at.isoformat() if r.created_at else None,
             }
         )
@@ -632,6 +648,10 @@ async def admin_provision_user(
     else:
         user.full_name = payload.full_name.strip()
 
+    user.preferred_model_tier = payload.model_tier
+    if payload.grant_tokens > 0:
+        user.token_balance = int(user.token_balance or 0) + int(payload.grant_tokens)
+
     await _apply_plan_preset(
         db,
         user,
@@ -648,6 +668,7 @@ async def admin_provision_user(
         "full_name": user.full_name,
         "model_tier": payload.model_tier,
         "plan_preset": payload.plan_preset,
+        "token_balance": int(user.token_balance or 0),
     }
 
 
@@ -674,42 +695,7 @@ async def admin_update_order_status(
             tx.ref_id = f"ADMIN-{tx.id[:8].upper()}"
         user = (await db.execute(select(User).where(User.id == tx.user_id))).scalar_one_or_none()
         if user:
-            # Provision the SKUs inside this order
-            skus = list(tx.items_json or [])
-            if tx.bonus_mod1_unlocked and "mod_1_launch" not in skus:
-                skus.append("mod_1_launch")
-            for sku_code in skus:
-                sku = PREPLY_MODULAR_CATALOG.get(sku_code)
-                if not sku:
-                    continue
-                max_days = max(int(g["duration_days"]) for g in sku.grants)
-                sub = Subscription(
-                    user_id=user.id,
-                    agent_code=tx.agent_code,
-                    plan_mode="modular_monthly",
-                    model_tier=tx.model_tier,
-                    status="active",
-                    starts_at=now,
-                    expires_at=now + timedelta(days=max_days),
-                )
-                db.add(sub)
-                await db.flush()
-                for g in sku.grants:
-                    db.add(
-                        ModuleEntitlement(
-                            user_id=user.id,
-                            subscription_id=sub.id,
-                            agent_code=tx.agent_code,
-                            module_code=str(g["module_code"]),
-                            billing_cycle=str(g["billing_cycle"]),
-                            audio_engine=str(g["audio_engine"]),
-                            is_enabled=True,
-                            quota_unit=str(g["quota_unit"]),
-                            quota_total=int(g["quota_total"]),
-                            quota_remaining=int(g["quota_total"]),
-                            resets_at=now + timedelta(days=int(g["duration_days"])),
-                        )
-                    )
+            await fulfill_paid_transaction(db=db, user=user, tx=tx)
 
     await db.commit()
     return {"ok": True, "order_id": tx.id, "status": tx.status, "ref_id": tx.ref_id}

@@ -7,10 +7,11 @@ from typing import Any
 
 from fastapi import HTTPException, status
 from openai import APIConnectionError, APIStatusError, APITimeoutError, AsyncOpenAI
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.models.entities import UsageLedger
+from app.models.entities import UsageLedger, User
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +38,21 @@ ARVAN_RATES_IRR: dict[str, tuple[int, int]] = {
     "Gemini-2.5-Flash-lite": (320_000, 1_280_000),
     "Bge-m3": (40_000, 0),
 }
+# Conservative fallback rate for any newly added custom ArvanCloud model so we NEVER charge 0
+DEFAULT_UNKNOWN_MODEL_RATE_IRR = (3_000_000, 15_000_000)
 WHISPER_1_IRR_PER_MIN = 21_000
+
+# Veloa Internal Token Unit Economics (Zero-Loss 50% Gross Margin Lock):
+# 1 Veloa Token = 100 Toman retail = 50 Toman (500 IRR) real ArvanCloud cost basis.
+VELOA_TOKEN_COST_IRR = 500
+VELOA_TOKEN_RETAIL_TOMAN = 100
+
+
+def compute_veloa_tokens(cost_irr: int) -> int:
+    """Converts real ArvanCloud cost (IRR) into internal Veloa Tokens with 50% gross margin lock."""
+    if cost_irr <= 0:
+        return 1
+    return max(1, math.ceil(cost_irr / VELOA_TOKEN_COST_IRR))
 
 
 @dataclass(frozen=True)
@@ -47,6 +62,7 @@ class LLMResult:
     input_tokens: int
     output_tokens: int
     estimated_cost_irr: int
+    veloa_tokens_charged: int = 0
     is_mock: bool = False
 
 
@@ -58,7 +74,7 @@ def estimate_cost_irr(
 ) -> int:
     if model_id == "Whisper-1" and audio_seconds > 0:
         return int(round((audio_seconds / 60.0) * WHISPER_1_IRR_PER_MIN))
-    in_rate, out_rate = ARVAN_RATES_IRR.get(model_id, (0, 0))
+    in_rate, out_rate = ARVAN_RATES_IRR.get(model_id, DEFAULT_UNKNOWN_MODEL_RATE_IRR)
     cost = (input_tokens / 1_000_000.0) * in_rate + (output_tokens / 1_000_000.0) * out_rate
     return int(round(cost))
 
@@ -66,8 +82,9 @@ def estimate_cost_irr(
 class ArvanCloudRouter:
     """
     Unified OpenAI-compatible router for ArvanCloud AI Gateway.
-    Dynamically routes Economic vs Strong tiers without client updates
-    and audits exact Rial costs in `usage_ledger`.
+    - Dynamically routes Economic vs Strong tiers with automatic multi-model failover.
+    - Enforces zero-loss pre-flight Veloa Token balance floor and exact post-call deduction.
+    - Audits exact Rial cost & Veloa Tokens charged in `usage_ledger`.
     """
 
     def __init__(self) -> None:
@@ -105,6 +122,7 @@ class ArvanCloudRouter:
         primary = self.resolve_model(task=task, model_tier=model_tier)
         if model_tier.lower() == "strong":
             backups = [
+                self.settings.MODEL_STRONG_STRATEGY,
                 "Claude-Sonnet-5.5",
                 "Claude-Haiku-5.5",
                 "GPT-6-Luna",
@@ -112,6 +130,7 @@ class ArvanCloudRouter:
             ]
         else:
             backups = [
+                self.settings.MODEL_ECON_FAST,
                 "Gemini-2.5-Flash-lite",
                 "GPT-6-Luna",
                 "Claude-Haiku-5.5",
@@ -122,6 +141,47 @@ class ArvanCloudRouter:
             if m and m not in chain:
                 chain.append(m)
         return chain
+
+    def _min_tokens_required(self, task: ModelTask, model_tier: str) -> int:
+        if task == ModelTask.STT:
+            return 20
+        if task == ModelTask.EMBEDDING:
+            return 1
+        if model_tier.lower() == "strong":
+            if task in (ModelTask.STRATEGY, ModelTask.CRM_PLAN):
+                return 40
+            return 4
+        return 2
+
+    async def _ensure_preflight_balance(
+        self,
+        db: AsyncSession,
+        user_id: str,
+        task: ModelTask,
+        model_tier: str,
+    ) -> User | None:
+        user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+        if user is None:
+            return None
+        min_req = self._min_tokens_required(task, model_tier)
+        if user.token_balance < min_req:
+            if model_tier.lower() == "strong" and user.token_balance >= 2:
+                raise HTTPException(
+                    status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                    detail=(
+                        f"موجودی توکن شما ({user.token_balance} توکن) برای اجرای مدل قوی کافی نیست "
+                        f"(حداقل {min_req} توکن نیاز است). می‌توانید در نوار بالا به «حالت اقتصادی» سوییچ کنید "
+                        f"یا کیف‌پول خود را شارژ نمایید."
+                    ),
+                )
+            raise HTTPException(
+                status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                detail=(
+                    f"موجودی توکن ولوآ شما به پایان رسیده است ({user.token_balance} توکن باقی‌مانده). "
+                    "برای ادامه استفاده، از بخش اشتراک و شارژ کیف‌پول، پلن ماهانه یا بسته توکن تهیه کنید."
+                ),
+            )
+        return user
 
     def _get_client(self) -> AsyncOpenAI:
         s = self.settings
@@ -134,7 +194,7 @@ class ArvanCloudRouter:
                 api_key=s.ARVAN_API_KEY or "dry-run-key",
                 base_url=s.ARVAN_BASE_URL,
                 default_headers=headers or None,
-                timeout=30.0,
+                timeout=35.0,
             )
             self._client_sig = sig
         return self._client
@@ -153,6 +213,7 @@ class ArvanCloudRouter:
         temperature: float = 0.4,
         max_tokens: int = 800,
     ) -> LLMResult:
+        user = await self._ensure_preflight_balance(db, user_id, task, model_tier)
         model_id = self.resolve_model(task=task, model_tier=model_tier)
 
         # Graceful dry-run when ARVAN_API_KEY is not configured yet in local dev/tests
@@ -161,8 +222,10 @@ class ArvanCloudRouter:
             in_tok = max(10, len(system_prompt + user_prompt) // 4)
             out_tok = max(10, len(mock_text) // 4)
             cost_irr = estimate_cost_irr(model_id, in_tok, out_tok)
-            await self._record_usage(
+            charged = compute_veloa_tokens(cost_irr)
+            await self._record_usage_and_deduct(
                 db=db,
+                user=user,
                 user_id=user_id,
                 agent_code=agent_code,
                 module_code=module_code,
@@ -170,6 +233,7 @@ class ArvanCloudRouter:
                 input_tokens=in_tok,
                 output_tokens=out_tok,
                 cost_irr=cost_irr,
+                veloa_tokens_charged=charged,
             )
             return LLMResult(
                 content=mock_text,
@@ -177,6 +241,7 @@ class ArvanCloudRouter:
                 input_tokens=in_tok,
                 output_tokens=out_tok,
                 estimated_cost_irr=cost_irr,
+                veloa_tokens_charged=charged,
                 is_mock=True,
             )
 
@@ -207,9 +272,11 @@ class ArvanCloudRouter:
                 in_tok = getattr(response.usage, "prompt_tokens", 0) or 0
                 out_tok = getattr(response.usage, "completion_tokens", 0) or 0
                 cost_irr = estimate_cost_irr(candidate_model, in_tok, out_tok)
+                charged = compute_veloa_tokens(cost_irr)
 
-                await self._record_usage(
+                await self._record_usage_and_deduct(
                     db=db,
+                    user=user,
                     user_id=user_id,
                     agent_code=agent_code,
                     module_code=module_code,
@@ -217,6 +284,7 @@ class ArvanCloudRouter:
                     input_tokens=in_tok,
                     output_tokens=out_tok,
                     cost_irr=cost_irr,
+                    veloa_tokens_charged=charged,
                 )
                 return LLMResult(
                     content=content,
@@ -224,6 +292,7 @@ class ArvanCloudRouter:
                     input_tokens=in_tok,
                     output_tokens=out_tok,
                     estimated_cost_irr=cost_irr,
+                    veloa_tokens_charged=charged,
                     is_mock=False,
                 )
             except (APIStatusError, APITimeoutError, APIConnectionError) as exc:
@@ -257,23 +326,27 @@ class ArvanCloudRouter:
     ) -> tuple[str, int]:
         """
         Zero Audio Storage STT:
-        Streams ephemeral in-memory bytes to ArvanCloud Whisper-1, logs IRR cost,
-        and never writes raw audio to disk or database.
+        Streams ephemeral in-memory bytes to ArvanCloud Whisper-1, deducts Veloa Tokens
+        at 50% margin lock, logs exact IRR cost, and never stores raw audio.
         """
+        user = await self._ensure_preflight_balance(db, user_id, ModelTask.STT, "strong")
         model_id = self.resolve_model(ModelTask.STT, "strong")
         billed_secs = max(1, duration_seconds)
         cost_irr = estimate_cost_irr(model_id, audio_seconds=billed_secs)
+        charged = compute_veloa_tokens(cost_irr)
 
         if not self.settings.ARVAN_API_KEY:
             transcript = "[DRY-RUN-STT] Student practiced speaking sentence."
-            await self._record_usage(
+            await self._record_usage_and_deduct(
                 db=db,
+                user=user,
                 user_id=user_id,
                 agent_code=agent_code,
                 module_code="mod_4_live_audio",
                 model_id=model_id,
                 audio_seconds=billed_secs,
                 cost_irr=cost_irr,
+                veloa_tokens_charged=charged,
             )
             return transcript, cost_irr
 
@@ -289,14 +362,16 @@ class ArvanCloudRouter:
         finally:
             buf.close()
 
-        await self._record_usage(
+        await self._record_usage_and_deduct(
             db=db,
+            user=user,
             user_id=user_id,
             agent_code=agent_code,
             module_code="mod_4_live_audio",
             model_id=model_id,
             audio_seconds=billed_secs,
             cost_irr=cost_irr,
+            veloa_tokens_charged=charged,
         )
         return transcript, cost_irr
 
@@ -314,40 +389,44 @@ class ArvanCloudRouter:
         cost_irr = estimate_cost_irr(model_id, input_tokens=in_tok)
 
         if not self.settings.ARVAN_API_KEY:
-            # Deterministic normalized 1024-dim unit vector for local/test RAG
             seed = sum(ord(ch) for ch in text) % 97 + 1
             raw = [math.sin((i + 1) * seed * 0.01) for i in range(1024)]
             norm = math.sqrt(sum(x * x for x in raw)) or 1.0
             vec = [round(x / norm, 6) for x in raw]
-            await self._record_usage(
+            await self._record_usage_and_deduct(
                 db=db,
+                user=None,
                 user_id=user_id,
                 agent_code=agent_code,
                 module_code="mod_4_live_audio",
                 model_id=model_id,
                 input_tokens=in_tok,
                 cost_irr=cost_irr,
+                veloa_tokens_charged=0,
             )
             return vec
 
         client = self._get_client()
         resp = await client.embeddings.create(model=model_id, input=text)
         vec = list(resp.data[0].embedding)
-        await self._record_usage(
+        await self._record_usage_and_deduct(
             db=db,
+            user=None,
             user_id=user_id,
             agent_code=agent_code,
             module_code="mod_4_live_audio",
             model_id=model_id,
             input_tokens=in_tok,
             cost_irr=cost_irr,
+            veloa_tokens_charged=0,
         )
         return vec
 
-    async def _record_usage(
+    async def _record_usage_and_deduct(
         self,
         *,
         db: AsyncSession,
+        user: User | None,
         user_id: str,
         agent_code: str,
         module_code: str,
@@ -356,7 +435,11 @@ class ArvanCloudRouter:
         output_tokens: int = 0,
         audio_seconds: int = 0,
         cost_irr: int = 0,
+        veloa_tokens_charged: int = 0,
     ) -> None:
+        if user is not None and veloa_tokens_charged > 0:
+            user.token_balance = max(0, int(user.token_balance) - int(veloa_tokens_charged))
+
         entry = UsageLedger(
             user_id=user_id,
             agent_code=agent_code,
@@ -366,6 +449,7 @@ class ArvanCloudRouter:
             output_tokens=output_tokens,
             audio_seconds=audio_seconds,
             estimated_cost_irr=cost_irr,
+            veloa_tokens_charged=veloa_tokens_charged,
         )
         db.add(entry)
         await db.flush()

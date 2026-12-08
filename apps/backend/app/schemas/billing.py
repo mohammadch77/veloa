@@ -10,6 +10,8 @@ class CatalogSKUOut(BaseModel):
     price_toman: int
     price_irr: int
     price_usd: float
+    tokens_granted: int = 0
+    badge_fa: str | None = None
 
 
 class CatalogResponse(BaseModel):
