@@ -1,4 +1,6 @@
 from datetime import datetime, timedelta, timezone
+import hashlib
+import hmac
 import secrets
 from typing import Any
 
@@ -46,6 +48,45 @@ def decode_access_token(token: str) -> dict[str, Any]:
 
 def generate_otp_code() -> str:
     return f"{secrets.randbelow(1_000_000):06d}"
+
+
+def generate_proof_token() -> str:
+    return secrets.token_urlsafe(32)
+
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    dk = hashlib.scrypt(
+        password.encode("utf-8"),
+        salt=salt,
+        n=16384,
+        r=8,
+        p=1,
+        dklen=32,
+    )
+    return f"scrypt${salt.hex()}${dk.hex()}"
+
+
+def verify_password(password: str, stored_hash: str | None) -> bool:
+    if not stored_hash or not stored_hash.startswith("scrypt$"):
+        return False
+    parts = stored_hash.split("$")
+    if len(parts) != 3:
+        return False
+    try:
+        salt = bytes.fromhex(parts[1])
+        expected = bytes.fromhex(parts[2])
+    except ValueError:
+        return False
+    dk = hashlib.scrypt(
+        password.encode("utf-8"),
+        salt=salt,
+        n=16384,
+        r=8,
+        p=1,
+        dklen=len(expected),
+    )
+    return hmac.compare_digest(dk, expected)
 
 
 async def get_current_user(

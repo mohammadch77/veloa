@@ -11,14 +11,11 @@ import {
   CreditCard,
   ExternalLink,
   FileText,
-  Home,
-  KeyRound,
   LayoutDashboard,
   LogOut,
   Menu,
   Mic,
   Package,
-  Phone,
   Receipt,
   RefreshCw,
   Save,
@@ -35,6 +32,7 @@ import {
   Zap,
 } from "lucide-react";
 import { VeloaLogo } from "@/components/VeloaLogo";
+import { AuthFusePanel } from "@/components/auth/AuthFusePanel";
 import {
   SmoothAreaLineChart,
   ThickRingDonutChart,
@@ -43,10 +41,8 @@ import {
   clearStoredToken,
   getCustomerDashboard,
   getStoredToken,
-  requestOtp,
   updateCustomerProfile,
   verifyBillingPayment,
-  verifyOtp,
   type CustomerDashboardOut,
   type DashboardOrderItem,
 } from "@/lib/api";
@@ -119,14 +115,6 @@ export default function CustomerDashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // OTP Login state
-  const [phoneInput, setPhoneInput] = useState("");
-  const [nameInput, setNameInput] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState("");
-  const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
-  const [authLoading, setAuthLoading] = useState(false);
-
   // Filters & Invoice Modal
   const [searchQuery, setSearchQuery] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>("all");
@@ -179,44 +167,6 @@ export default function CustomerDashboardPage() {
     setHasToken(true);
     loadDashboard();
   }, [loadDashboard]);
-
-  const handleRequestOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setAuthLoading(true);
-    try {
-      const res = await requestOtp(phoneInput.trim());
-      setOtpSent(true);
-      if (res.dev_otp_code) {
-        setDevOtpHint(res.dev_otp_code);
-        setOtpCode(res.dev_otp_code);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "ارسال کد تایید ناموفق بود");
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setAuthLoading(true);
-    try {
-      await verifyOtp(
-        phoneInput.trim(),
-        otpCode.trim(),
-        nameInput.trim() || "کاربر ولوآ"
-      );
-      setOtpSent(false);
-      setDevOtpHint(null);
-      await loadDashboard();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "کد تایید اشتباه است");
-    } finally {
-      setAuthLoading(false);
-    }
-  };
 
   const handleLogout = () => {
     clearStoredToken();
@@ -350,150 +300,10 @@ export default function CustomerDashboardPage() {
   ];
 
   // =========================================================================
-  // AUTH GATE (Obsidian-Violet Centered OTP Login)
+  // AUTH GATE (Auth-Fuse Split-Screen + Animated Robot + Avina Full Flows)
   // =========================================================================
   if (hasToken === false) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#09090b] px-4 py-10 text-[#f9f7fa]">
-        <div className="pointer-events-none fixed inset-0 overflow-hidden">
-          <div className="absolute -top-40 right-1/3 h-96 w-96 rounded-full bg-purple-600/15 blur-[140px]" />
-          <div className="absolute -bottom-40 left-1/4 h-96 w-96 rounded-full bg-emerald-600/10 blur-[140px]" />
-        </div>
-
-        <div className="relative z-10 w-full max-w-md rounded-[28px] border border-white/[0.08] bg-[#0f0f12] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.75)] sm:p-8">
-          <div className="flex items-center justify-between">
-            <Link href="/">
-              <VeloaLogo />
-            </Link>
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[11px] font-bold text-[#b7aac6] transition hover:text-white"
-            >
-              <Home className="h-3.5 w-3.5" />
-              صفحه اصلی
-            </Link>
-          </div>
-
-          <div className="mt-6">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/30 bg-purple-500/10 px-3 py-1 text-[11px] font-extrabold text-[#e2b6ff]">
-              <Sparkles className="h-3.5 w-3.5" />
-              داشبورد یکپارچه مشتریان ولوآ
-            </span>
-            <h1 className="mt-3 text-xl font-black text-white sm:text-2xl">
-              ورود به پنل کاربری و سفارش‌ها
-            </h1>
-            <p className="mt-1.5 text-xs leading-6 text-[#9e93a8]">
-              برای مدیریت سفارش‌ها، مشاهده سهمیه‌های هوش مصنوعی، فاکتورها و
-              دسترسی به ایجنت‌های فعال وارد شوید.
-            </p>
-          </div>
-
-          {error && (
-            <div className="mt-4 flex items-center gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs font-bold text-rose-200">
-              <XCircle className="h-4 w-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {!otpSent ? (
-            <form onSubmit={handleRequestOtp} className="mt-6 space-y-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                  شماره موبایل
-                </label>
-                <div className="relative">
-                  <Phone className="pointer-events-none absolute top-3 right-3.5 h-4 w-4 text-[#8a8298]" />
-                  <input
-                    type="tel"
-                    dir="ltr"
-                    required
-                    value={phoneInput}
-                    onChange={(e) => setPhoneInput(e.target.value)}
-                    placeholder="09123456789"
-                    className="veloa-input w-full rounded-xl py-2.5 pr-10 pl-3.5 text-left text-sm"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                  نام و نام خانوادگی (برای کاربران جدید)
-                </label>
-                <div className="relative">
-                  <User className="pointer-events-none absolute top-3 right-3.5 h-4 w-4 text-[#8a8298]" />
-                  <input
-                    type="text"
-                    value={nameInput}
-                    onChange={(e) => setNameInput(e.target.value)}
-                    placeholder="مثلاً سارا محمدی"
-                    className="veloa-input w-full rounded-xl py-2.5 pr-10 pl-3.5 text-sm"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={authLoading}
-                className="veloa-btn-glow flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-extrabold text-white"
-              >
-                <KeyRound className="h-4 w-4" />
-                {authLoading ? "در حال ارسال کد..." : "دریافت کد تایید پیامکی"}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleVerifyOtp} className="mt-6 space-y-4">
-              {devOtpHint && (
-                <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200">
-                  کد ورود تستی (محیط توسعه):{" "}
-                  <strong dir="ltr" className="font-mono text-sm text-white">
-                    {devOtpHint}
-                  </strong>
-                </div>
-              )}
-
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-[#d2cbd8]">
-                  کد ۶ رقمی ارسال‌شده به{" "}
-                  <span dir="ltr" className="text-[#e2b6ff]">
-                    {phoneInput}
-                  </span>
-                </label>
-                <input
-                  type="text"
-                  dir="ltr"
-                  required
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value)}
-                  placeholder="123456"
-                  className="veloa-input w-full rounded-xl px-4 py-3 text-center font-mono text-lg tracking-[0.35em]"
-                />
-              </div>
-
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOtpSent(false);
-                    setDevOtpHint(null);
-                  }}
-                  className="rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-xs font-bold text-[#b7aac6] hover:text-white"
-                >
-                  تغییر شماره
-                </button>
-                <button
-                  type="submit"
-                  disabled={authLoading}
-                  className="veloa-btn-glow flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-sm font-extrabold text-white"
-                >
-                  <CheckCircle2 className="h-4 w-4" />
-                  {authLoading ? "در حال ورود..." : "تایید و ورود به داشبورد"}
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-      </div>
-    );
+    return <AuthFusePanel onAuthenticated={loadDashboard} />;
   }
 
   // =========================================================================

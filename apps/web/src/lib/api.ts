@@ -137,6 +137,15 @@ export function setStoredToken(token: string): void {
   window.localStorage.setItem(TOKEN_KEY, token);
 }
 
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
 async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getStoredToken();
   const headers: Record<string, string> = {
@@ -149,7 +158,7 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${resolveApiBase()}${path}`, { ...init, headers });
   if (!res.ok) {
     const errBody = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(errBody.detail || `API Error ${res.status}`);
+    throw new ApiError(errBody.detail || `API Error ${res.status}`, res.status);
   }
   return res.json() as Promise<T>;
 }
@@ -159,6 +168,112 @@ export async function requestOtp(phone_e164: string) {
     method: "POST",
     body: JSON.stringify({ phone_e164 }),
   });
+}
+
+export interface AuthTokenOut {
+  access_token: string;
+  token_type: string;
+  user_id: string;
+  is_new_user: boolean;
+}
+
+export interface AuthOtpSentOut {
+  sent: boolean;
+  phone: string;
+  masked: string;
+  expires_in_seconds: number;
+  resend_after_seconds: number;
+  dev_otp_code?: string | null;
+}
+
+export interface AuthProofOut {
+  phone: string;
+  masked: string;
+  proof_token: string;
+}
+
+export async function loginWithPassword(phone: string, password: string) {
+  const data = await apiFetch<AuthTokenOut>("/auth/login/password", {
+    method: "POST",
+    body: JSON.stringify({ phone, password }),
+  });
+  setStoredToken(data.access_token);
+  return data;
+}
+
+export async function requestLoginOtp(phone: string) {
+  return apiFetch<AuthOtpSentOut>("/auth/login/otp/request", {
+    method: "POST",
+    body: JSON.stringify({ phone }),
+  });
+}
+
+export async function verifyLoginOtp(phone: string, otp_code: string) {
+  const data = await apiFetch<AuthTokenOut>("/auth/login/otp/verify", {
+    method: "POST",
+    body: JSON.stringify({ phone, otp_code }),
+  });
+  setStoredToken(data.access_token);
+  return data;
+}
+
+export async function requestRegisterOtp(phone: string, referral_code?: string) {
+  return apiFetch<AuthOtpSentOut>("/auth/register/request-otp", {
+    method: "POST",
+    body: JSON.stringify({
+      phone,
+      referral_code: referral_code?.trim() || undefined,
+    }),
+  });
+}
+
+export async function verifyRegisterOtp(phone: string, otp_code: string) {
+  return apiFetch<AuthProofOut>("/auth/register/verify-otp", {
+    method: "POST",
+    body: JSON.stringify({ phone, otp_code }),
+  });
+}
+
+export async function completeRegister(payload: {
+  phone: string;
+  proof_token: string;
+  full_name: string;
+  password: string;
+  referral_code?: string;
+}) {
+  const data = await apiFetch<AuthTokenOut>("/auth/register/complete", {
+    method: "POST",
+    body: JSON.stringify({ ...payload, ui_locale: "fa" }),
+  });
+  setStoredToken(data.access_token);
+  return data;
+}
+
+export async function requestForgotOtp(phone: string) {
+  return apiFetch<AuthOtpSentOut>("/auth/forgot/request-otp", {
+    method: "POST",
+    body: JSON.stringify({ phone }),
+  });
+}
+
+export async function verifyForgotOtp(phone: string, otp_code: string) {
+  return apiFetch<AuthProofOut>("/auth/forgot/verify-otp", {
+    method: "POST",
+    body: JSON.stringify({ phone, otp_code }),
+  });
+}
+
+export async function completeForgotPassword(payload: {
+  phone: string;
+  proof_token: string;
+  new_password: string;
+}) {
+  const data = await apiFetch<AuthTokenOut>("/auth/forgot/complete", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  setStoredToken(data.access_token);
+  return data;
 }
 
 export async function verifyOtp(phone_e164: string, otp_code: string, full_name: string) {

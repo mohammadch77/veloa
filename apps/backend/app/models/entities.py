@@ -38,6 +38,8 @@ class User(Base):
     email: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
     phone_e164: Mapped[str] = mapped_column(String(20), unique=True, nullable=False, index=True)
     full_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    referral_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
     ui_locale: Mapped[str] = mapped_column(String(10), nullable=False, default="fa")
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
     trial_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -1,5 +1,8 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
 from app.api.v1.admin_settings import router as admin_settings_router
 from app.api.v1.auth import router as auth_router
@@ -10,13 +13,29 @@ from app.api.v1.preply_chat_crm import router as preply_chat_crm_router
 from app.api.v1.preply_live import router as preply_live_router
 from app.api.v1.preply_profile import router as preply_profile_router
 from app.core.config import get_settings
+from app.core.database import engine
 
 settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Safe additive schema guard for password & referral_code on existing DBs
+    async with engine.begin() as conn:
+        await conn.execute(
+            text("ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255)")
+        )
+        await conn.execute(
+            text("ALTER TABLE users ADD COLUMN IF NOT EXISTS referral_code VARCHAR(32)")
+        )
+    yield
+
 
 app = FastAPI(
     title=settings.APP_NAME,
     version="0.1.0",
     description="Veloa Multi-Agent Platform Core — Preply Tutor Copilot & Future Verticals",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
