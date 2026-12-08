@@ -242,6 +242,7 @@ async def reserve_module_quota(
     rows = (await db.execute(stmt)).all()
 
     priority_order = {
+        "dual_tier_all": 0,
         "modular_monthly": 0,
         "one_time_launch": 0,
         "audio_pack": 0,

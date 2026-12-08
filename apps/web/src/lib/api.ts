@@ -702,6 +702,7 @@ export interface CustomerDashboardOut {
     status: string;
     expires_at: string | null;
     active_modules_count: number;
+    can_switch_tier?: boolean;
   };
   kpis: {
     total_orders: number;
@@ -831,6 +832,18 @@ export async function updateCustomerProfile(payload: {
     {
       method: "PATCH",
       body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function switchCustomerModelTier(
+  model_tier: "economic" | "strong"
+) {
+  return apiFetch<{ ok: boolean; model_tier: "economic" | "strong" }>(
+    "/customer/model-tier",
+    {
+      method: "PATCH",
+      body: JSON.stringify({ model_tier }),
     }
   );
 }

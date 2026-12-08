@@ -66,6 +66,10 @@ class CustomerProfileUpdateRequest(BaseModel):
     ui_locale: Literal["fa", "en"] = "fa"
 
 
+class CustomerModelTierSwitchRequest(BaseModel):
+    model_tier: Literal["economic", "strong"]
+
+
 @router.get("/customer/dashboard")
 async def get_customer_dashboard(
     current_user: User = Depends(get_current_user),
@@ -80,7 +84,9 @@ async def get_customer_dashboard(
         )
     ).scalars().all()
 
-    primary_sub = subs[0] if subs else None
+    paid_subs = [s for s in subs if s.plan_mode != "free_forever"]
+    primary_sub = paid_subs[0] if paid_subs else (subs[0] if subs else None)
+    can_switch_tier = any(s.plan_mode == "dual_tier_all" for s in subs)
 
     # Active module entitlements
     ents = (
@@ -242,6 +248,7 @@ async def get_customer_dashboard(
             "status": primary_sub.status if primary_sub else "active",
             "expires_at": primary_sub.expires_at.isoformat() if (primary_sub and primary_sub.expires_at) else None,
             "active_modules_count": len(entitlements_out),
+            "can_switch_tier": can_switch_tier,
         },
         "kpis": {
             "total_orders": len(txs),
@@ -282,6 +289,35 @@ async def update_customer_profile(
         "updated": True,
         "full_name": current_user.full_name,
         "ui_locale": current_user.ui_locale,
+    }
+
+
+@router.patch("/customer/model-tier")
+async def switch_customer_model_tier(
+    payload: CustomerModelTierSwitchRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    subs = (
+        await db.execute(
+            select(Subscription).where(
+                Subscription.user_id == current_user.id,
+                Subscription.status == "active",
+                Subscription.plan_mode == "dual_tier_all",
+            )
+        )
+    ).scalars().all()
+    if not subs:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="حساب شما مجوز تغییر دستی بین تیر اقتصادی و قوی را ندارد.",
+        )
+    for sub in subs:
+        sub.model_tier = payload.model_tier
+    await db.commit()
+    return {
+        "ok": True,
+        "model_tier": payload.model_tier,
     }
 
 

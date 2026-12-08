@@ -41,6 +41,7 @@ import {
   clearStoredToken,
   getCustomerDashboard,
   getStoredToken,
+  switchCustomerModelTier,
   updateCustomerProfile,
   verifyBillingPayment,
   type CustomerDashboardOut,
@@ -125,10 +126,11 @@ export default function CustomerDashboardPage() {
     null
   );
 
-  // Profile Edit state
+  // Profile Edit & Dual-Tier Switch state
   const [profileName, setProfileName] = useState("");
   const [profileLocale, setProfileLocale] = useState<"fa" | "en">("fa");
   const [savingProfile, setSavingProfile] = useState(false);
+  const [switchingTier, setSwitchingTier] = useState(false);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -173,6 +175,35 @@ export default function CustomerDashboardPage() {
     setData(null);
     setHasToken(false);
     setDrawerOpen(false);
+  };
+
+  const handleSwitchTier = async (nextTier: "economic" | "strong") => {
+    if (!data || data.active_plan.model_tier === nextTier || switchingTier) {
+      return;
+    }
+    setSwitchingTier(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await switchCustomerModelTier(nextTier);
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              active_plan: { ...prev.active_plan, model_tier: nextTier },
+            }
+          : prev
+      );
+      setNotice(
+        nextTier === "strong"
+          ? "قدرت تمام ۴ ماژول روی «قدرت بالا • قوی (Claude 5.5 + Gemini 2.5 Pro)» تنظیم شد."
+          : "قدرت تمام ۴ ماژول روی «قدرت پایین • اقتصادی (DeepSeek V4 + GPT-5 Nano)» تنظیم شد."
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تغییر تیر مدل ناموفق بود");
+    } finally {
+      setSwitchingTier(false);
+    }
   };
 
   const handleVerifyPendingOrder = async (authority: string) => {
@@ -648,6 +679,38 @@ export default function CustomerDashboardPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  {data.active_plan.can_switch_tier && (
+                    <div
+                      role="group"
+                      aria-label="انتخاب قدرت مدل هوش مصنوعی"
+                      className="inline-flex items-center rounded-xl border border-white/[0.1] bg-[#070709] p-1 text-[11px] font-extrabold"
+                    >
+                      <button
+                        type="button"
+                        disabled={switchingTier}
+                        onClick={() => handleSwitchTier("economic")}
+                        className={`rounded-lg px-3 py-1.5 transition ${
+                          data.active_plan.model_tier === "economic"
+                            ? "bg-emerald-500/25 text-emerald-200 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.4)]"
+                            : "text-[#9e93a8] hover:text-white"
+                        }`}
+                      >
+                        قدرت پایین (اقتصادی)
+                      </button>
+                      <button
+                        type="button"
+                        disabled={switchingTier}
+                        onClick={() => handleSwitchTier("strong")}
+                        className={`rounded-lg px-3 py-1.5 transition ${
+                          data.active_plan.model_tier === "strong"
+                            ? "bg-purple-500/30 text-[#e2b6ff] shadow-[inset_0_0_0_1px_rgba(192,132,252,0.45)]"
+                            : "text-[#9e93a8] hover:text-white"
+                        }`}
+                      >
+                        قدرت بالا (قوی)
+                      </button>
+                    </div>
+                  )}
                   <Link
                     href="/app/preply/onboarding"
                     className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3.5 py-2 text-xs font-bold text-white transition hover:border-purple-400/40 hover:bg-purple-500/15"
