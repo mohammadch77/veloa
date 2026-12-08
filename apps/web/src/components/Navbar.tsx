@@ -361,7 +361,11 @@ export function Navbar() {
                 )}
               </Link>
               <Link
-                href="/app/preply/onboarding"
+                href={
+                  navUser.loggedIn
+                    ? "/app/preply/onboarding"
+                    : "/login?mode=register"
+                }
                 className="veloa-btn-glow inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold sm:px-5 sm:py-2.5 sm:text-sm"
               >
                 شروع رایگان

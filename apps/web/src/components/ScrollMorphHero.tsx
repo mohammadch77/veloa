@@ -294,7 +294,7 @@ export function ScrollMorphHero() {
               <ArrowLeft className="h-4 w-4" />
             </a>
             <Link
-              href="/app/preply/onboarding"
+              href="/login?mode=register"
               className="inline-flex items-center gap-2 rounded-full border border-purple-300/25 bg-[#140d23]/90 px-5 py-2.5 text-xs font-bold text-white transition hover:border-purple-400/55 hover:bg-[#1e1435] sm:text-sm"
             >
               <ShieldCheck className="h-4 w-4 text-emerald-400" />
