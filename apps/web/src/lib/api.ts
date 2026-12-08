@@ -550,3 +550,211 @@ export async function testArvanConnection(
     body: JSON.stringify(payload),
   });
 }
+
+// ---------- Full-Access Customer & Admin Dashboards ----------
+
+export interface DashboardOrderItem {
+  id: string;
+  user_id?: string;
+  user_name?: string;
+  user_phone?: string;
+  authority: string;
+  ref_id: string | null;
+  agent_code?: string;
+  gateway: string;
+  currency: string;
+  amount_toman: number;
+  model_tier: string;
+  items_json: string[];
+  items_titles_fa: string[];
+  status: string;
+  bonus_mod1_unlocked: boolean;
+  created_at: string | null;
+  paid_at: string | null;
+}
+
+export interface CustomerDashboardOut {
+  user: {
+    id: string;
+    full_name: string;
+    phone_e164: string;
+    ui_locale: string;
+    created_at: string | null;
+  };
+  active_plan: {
+    model_tier: "economic" | "strong" | string;
+    plan_mode: string;
+    status: string;
+    expires_at: string | null;
+    active_modules_count: number;
+  };
+  kpis: {
+    total_orders: number;
+    paid_orders: number;
+    total_spent_toman: number;
+    active_students: number;
+    drafts_generated: number;
+    total_ai_calls: number;
+    chat_quota_remaining: number;
+    audio_minutes_remaining: number;
+  };
+  profile_summary: {
+    has_profile: boolean;
+    target_language: string | null;
+    region_country: string | null;
+    audit_score: number | null;
+    recommended_price: number | null;
+    niche_title: string | null;
+    headline: string | null;
+  };
+  entitlements: {
+    module_code: string;
+    title_fa: string;
+    agent_code: string;
+    billing_cycle: string;
+    audio_engine: string;
+    quota_unit: string;
+    quota_total: number;
+    quota_remaining: number;
+    used_pct: number;
+    resets_at: string | null;
+  }[];
+  orders: DashboardOrderItem[];
+  recent_activity: {
+    id: number;
+    module_code: string;
+    module_title_fa: string;
+    model_id: string;
+    input_tokens: number;
+    output_tokens: number;
+    audio_seconds: number;
+    created_at: string | null;
+  }[];
+  daily_usage_7d: { date: string; calls: number; tokens: number }[];
+}
+
+export interface AdminOverviewOut {
+  kpis: {
+    total_users: number;
+    active_subscriptions: number;
+    paid_orders: number;
+    pending_orders: number;
+    total_revenue_toman: number;
+    total_arvan_cost_toman: number;
+    net_profit_toman: number;
+    gross_margin_pct: number;
+    total_ai_calls: number;
+    total_students: number;
+    total_drafts: number;
+  };
+  daily_metrics_7d: {
+    date: string;
+    revenue_toman: number;
+    cost_toman: number;
+    ai_calls: number;
+  }[];
+  model_breakdown: {
+    arvan_model_id: string;
+    calls_count: number;
+    total_input_tokens: number;
+    total_output_tokens: number;
+    total_audio_seconds: number;
+    total_cost_irr: number;
+    total_cost_toman: number;
+  }[];
+  users: {
+    id: string;
+    full_name: string;
+    phone_e164: string;
+    created_at: string | null;
+    model_tier: string;
+    plan_mode: string;
+    sub_status: string;
+    expires_at: string | null;
+    active_modules: string[];
+    orders_count: number;
+    spent_toman: number;
+    ai_calls_count: number;
+    arvan_cost_toman: number;
+  }[];
+  orders: DashboardOrderItem[];
+  recent_usage: {
+    id: number;
+    user_name: string;
+    user_phone: string;
+    module_code: string;
+    module_title_fa: string;
+    model_id: string;
+    input_tokens: number;
+    output_tokens: number;
+    audio_seconds: number;
+    cost_toman: number;
+    created_at: string | null;
+  }[];
+}
+
+export function clearStoredToken(): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(TOKEN_KEY);
+}
+
+export async function getCustomerDashboard() {
+  return apiFetch<CustomerDashboardOut>("/customer/dashboard");
+}
+
+export async function updateCustomerProfile(payload: {
+  full_name: string;
+  ui_locale: "fa" | "en";
+}) {
+  return apiFetch<{ updated: boolean; full_name: string; ui_locale: string }>(
+    "/customer/profile",
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function getAdminOverview(adminKey: string) {
+  return apiFetch<AdminOverviewOut>("/admin/overview", {
+    headers: { "X-Admin-Key": adminKey },
+  });
+}
+
+export async function adminProvisionUser(
+  adminKey: string,
+  payload: {
+    full_name: string;
+    phone: string;
+    model_tier: "economic" | "strong";
+    plan_preset: "free" | "mod1_only" | "growth_bundle" | "full_all_modules";
+    duration_days: number;
+  }
+) {
+  return apiFetch<{
+    ok: boolean;
+    created: boolean;
+    user_id: string;
+    phone_e164: string;
+    full_name: string;
+  }>("/admin/users", {
+    method: "POST",
+    headers: { "X-Admin-Key": adminKey },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function adminUpdateOrderStatus(
+  adminKey: string,
+  orderId: string,
+  status: "paid" | "pending" | "failed" | "refunded"
+) {
+  return apiFetch<{ ok: boolean; order_id: string; status: string; ref_id: string | null }>(
+    `/admin/orders/${orderId}/status`,
+    {
+      method: "PATCH",
+      headers: { "X-Admin-Key": adminKey },
+      body: JSON.stringify({ status }),
+    }
+  );
+}

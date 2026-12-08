@@ -6,8 +6,8 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeft,
   ChevronDown,
+  LayoutDashboard,
   Menu,
-  ShieldCheck,
   Sparkles,
   X,
 } from "lucide-react";
@@ -227,11 +227,11 @@ export function Navbar() {
         {/* Left Action Buttons */}
         <div className="flex items-center gap-2">
           <Link
-            href="/app/preply/growth"
-            className="hidden items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/20 sm:inline-flex"
+            href="/app/dashboard"
+            className="hidden items-center gap-1.5 rounded-full border border-purple-400/35 bg-purple-500/12 px-3.5 py-2 text-xs font-extrabold text-[#e2b6ff] transition hover:bg-purple-500/20 sm:inline-flex"
           >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            افزونه کروم
+            <LayoutDashboard className="h-3.5 w-3.5" />
+            پنل کاربری
           </Link>
           <Link
             href="/app/preply/onboarding"
@@ -295,6 +295,14 @@ export function Navbar() {
             </div>
 
             <div className="grid grid-cols-2 gap-2 border-t border-purple-300/10 pt-3">
+              <Link
+                href="/app/dashboard"
+                onClick={() => setMobileOpen(false)}
+                className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl border border-purple-400/35 bg-purple-500/15 px-3.5 py-2.5 text-center text-xs font-extrabold text-[#e2b6ff]"
+              >
+                <LayoutDashboard className="h-4 w-4" />
+                ورود به پنل کاربری و سفارش‌ها
+              </Link>
               {NAV_LINKS.map((item) => (
                 <Link
                   key={item.href}
