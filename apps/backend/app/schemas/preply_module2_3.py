@@ -71,10 +71,18 @@ class StudentOut(BaseModel):
 class TrialBlueprintRequest(BaseModel):
     student_id: str
     duration_minutes: int = Field(default=25, ge=25, le=60)
+    tutor_intro_style: str = Field(default="", max_length=1500)
+    teaching_methodology: str = Field(default="", max_length=2000)
+    materials_and_books: str = Field(default="", max_length=1000)
+    mini_lesson_topic: str = Field(default="", max_length=500)
+    student_background_notes: str = Field(default="", max_length=1500)
+    subscription_offer_plan: str = Field(default="۲ جلسه در هفته", max_length=120)
 
 
 class TrialBlueprintBlock(BaseModel):
     minute_range: str
+    duration_minutes: int = Field(default=5)
+    block_type: str = Field(default="discovery")  # discovery | tutor_method | actual_lesson | feedback_close
     title: str
     script_prompts: list[str]
     goal: str
@@ -84,6 +92,7 @@ class TrialBlueprintOut(BaseModel):
     lesson_id: str
     student_id: str
     duration_minutes: int
+    lesson_minutes_allocated: int = Field(default=8)
     blocks: list[TrialBlueprintBlock]
     conversion_tip: str
     quota_remaining: int

@@ -383,12 +383,26 @@ export interface StudentOut {
   created_at: string;
 }
 
+export interface TrialBlueprintRequestPayload {
+  student_id: string;
+  duration_minutes: number;
+  tutor_intro_style?: string;
+  teaching_methodology?: string;
+  materials_and_books?: string;
+  mini_lesson_topic?: string;
+  student_background_notes?: string;
+  subscription_offer_plan?: string;
+}
+
 export interface TrialBlueprintOut {
   lesson_id: string;
   student_id: string;
   duration_minutes: number;
+  lesson_minutes_allocated?: number;
   blocks: {
     minute_range: string;
+    duration_minutes?: number;
+    block_type?: string;
     title: string;
     script_prompts: string[];
     goal: string;
@@ -459,10 +473,12 @@ export async function createPreplyStudent(payload: {
   });
 }
 
-export async function generateTrialBlueprint(student_id: string, duration_minutes: number) {
+export async function generateTrialBlueprint(
+  payload: TrialBlueprintRequestPayload
+) {
   return apiFetch<TrialBlueprintOut>("/agents/preply/lessons/trial-blueprint", {
     method: "POST",
-    body: JSON.stringify({ student_id, duration_minutes }),
+    body: JSON.stringify(payload),
   });
 }
 
